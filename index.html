@@ -336,7 +336,13 @@
   // ---------- Supabase ----------
   const SB_URL = 'https://ypgswmlpycuqexbqptpa.supabase.co';
   const SB_KEY = 'sb_publishable_FpsstdBVCxtCLRUvSiDQBw__emY7v-1';
-  const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+  // no APK a sessão fica guardada no próprio app (o localStorage do WebView pode se perder ao fechar)
+  const armazemApp = (window.Android && window.Android.lerSessao) ? {
+    getItem: k => { const v = window.Android.lerSessao(k); return v == null || v === '' ? null : v; },
+    setItem: (k, v) => window.Android.guardarSessao(k, v),
+    removeItem: k => window.Android.apagarSessao(k)
+  } : undefined;
+  const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storage: armazemApp } }) : null;
   let uid = null;
   const cacheKey = () => KEY + '-u-' + uid;
 

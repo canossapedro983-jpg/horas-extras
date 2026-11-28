@@ -101,7 +101,13 @@ public class MainActivity extends Activity {
 
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
+  @Override protected void onPause() { super.onPause(); try { CookieManager.getInstance().flush(); } catch (Exception e) { } }
+
   class Ponte {
+    // sessão de login guardada no app (sobrevive a fechar o app)
+    @JavascriptInterface public String lerSessao(String k) { return getSharedPreferences("sessao", MODE_PRIVATE).getString(k, null); }
+    @JavascriptInterface public void guardarSessao(String k, String v) { getSharedPreferences("sessao", MODE_PRIVATE).edit().putString(k, v).commit(); }
+    @JavascriptInterface public void apagarSessao(String k) { getSharedPreferences("sessao", MODE_PRIVATE).edit().remove(k).commit(); }
     @JavascriptInterface public void abrirExterno(String url) {
       runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { } });
     }
