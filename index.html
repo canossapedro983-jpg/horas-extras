@@ -214,7 +214,8 @@
   <div id="pane-lancar">
     <div class="card" id="avisoValor" hidden>Defina o valor da hora em <button type="button" class="linkb" data-tab="config">Valores e regras</button> para ver os valores em R$.</div>
 
-    <div class="card">
+    <div class="card" id="soVer" hidden><b>Acesso só para consulta.</b><div class="muted">Você pode ver os lançamentos, o painel e o relatório, mas não lançar horas. Fale com o administrador se precisar.</div></div>
+    <div class="card" id="cardForm">
       <form id="form" autocomplete="off">
         <label style="margin-bottom:10px">Quem fez<select id="fPessoa"></select></label>
         <div class="muted" id="semPessoas" hidden style="margin:-4px 0 10px"></div>
@@ -339,7 +340,7 @@
 
   <!-- ================= ADMIN ================= -->
   <div id="pane-admin" hidden>
-    <div class="card">
+    <div class="card" id="aTopo">
       <div class="h2">Grupos e motoristas</div>
       <div class="muted" style="margin:-4px 0 8px">Cada usuário só vê e usa os motoristas dos grupos em que você colocar ele.</div>
       <div class="rowx" style="margin-top:0">
@@ -349,7 +350,7 @@
       <div class="msg" id="aMsg"></div>
     </div>
     <div id="aGrupos"></div>
-    <div class="card">
+    <div class="card" id="aUsuariosCard">
       <div class="h2">Usuários</div>
       <div id="aUsuarios"></div>
     </div>
@@ -465,7 +466,12 @@
   } : undefined;
   const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storage: armazemApp } }) : null;
   let uid = null;
-  let souAdmin = false, motoristas = [], grupos = [], perfis = {}, membros = [], todosPerfis = [];
+  let souAdmin = false, motoristas = [], grupos = [], perfis = {}, membros = [], todosPerfis = [], meusPapeis = {};
+  const PAPEIS = {ver:'Só ver lançamentos', lancar:'Lançar horas', gerenciar:'Lançar e cadastrar motoristas'};
+  const podeLancarGrupo = gid => souAdmin || ['lancar','gerenciar'].includes(meusPapeis[gid]);
+  const gerenciaGrupo = gid => souAdmin || meusPapeis[gid]==='gerenciar';
+  const gerenteDeAlgum = () => souAdmin || Object.values(meusPapeis).includes('gerenciar');
+  const soConsulta = () => !souAdmin && Object.keys(meusPapeis).length>0 && !Object.values(meusPapeis).some(p=>p!=='ver');
   const nomePerfil = id => { const p = perfis[id]; return p ? (p.nome + ' ' + p.sobrenome).trim() : ''; };
   const grupoNome = gid => { const g = grupos.find(x=>x.id===gid); return g ? g.nome : ''; };
   // monta cfg.pessoas a partir dos motoristas liberados, mantendo os valores de hora do usuário
@@ -474,7 +480,7 @@
     const varios = new Set(motoristas.map(m=>m.grupo_id)).size > 1;
     cfg.pessoas = motoristas.slice().sort((a,b)=>grupoNome(a.grupo_id).localeCompare(grupoNome(b.grupo_id)) || a.nome.localeCompare(b.nome))
       .map(m=>({ id:m.id, nome: m.nome, rotulo: varios ? m.nome + ' (' + grupoNome(m.grupo_id) + ')' : m.nome, grupo: grupoNome(m.grupo_id),
-                 v100: ant[m.id] ? ant[m.id].v100||'' : '', v50: ant[m.id] ? ant[m.id].v50||'' : '' }));
+                 lanca: podeLancarGrupo(m.grupo_id), v100: ant[m.id] ? ant[m.id].v100||'' : '', v50: ant[m.id] ? ant[m.id].v50||'' : '' }));
   }
   const cacheKey = () => KEY + '-u-' + uid;
 
@@ -532,20 +538,22 @@
     if(carregando || !uid) return; carregando = true;
     const quem = uid;
     setSync('carregando…');
-    const [c, l, ad, mo, gr, pf] = await Promise.all([
+    const [c, l, ad, mo, gr, pf, gm] = await Promise.all([
       sb.from('config').select('data').maybeSingle(),
       sb.from('lancamentos').select('id,ini,fim,pessoa,user_id').order('ini', {ascending:false}).limit(5000),
       sb.rpc('is_admin'),
       sb.from('motoristas').select('id,nome,grupo_id'),
       sb.from('grupos').select('id,nome').order('nome'),
-      sb.from('profiles').select('user_id,nome,sobrenome,email')
+      sb.from('profiles').select('user_id,nome,sobrenome,email'),
+      sb.from('grupo_membros').select('grupo_id,user_id,papel')
     ]);
     carregando = false;
     if(quem !== uid) return;
     if(c.error || l.error || mo.error || gr.error){ setSync('sem conexão – mostrando cópia salva','bad'); return; }
     souAdmin = !!ad.data; motoristas = mo.data||[]; grupos = gr.data||[];
     perfis = {}; (pf.data||[]).forEach(p=>{ perfis[p.user_id] = p; }); todosPerfis = pf.data||[];
-    $('tabAdmin').hidden = !souAdmin;
+    membros = gm.data||[]; meusPapeis = {}; membros.filter(x=>x.user_id===uid).forEach(x=>{ meusPapeis[x.grupo_id] = x.papel; });
+    $('tabAdmin').hidden = !gerenteDeAlgum(); $('tabAdmin').textContent = souAdmin ? 'Admin' : 'Grupos';
     const d = (c.data && c.data.data) || {};
     cfg = Object.assign({}, CFG_DEF, d, {
       pessoas: Array.isArray(d.pessoas) ? d.pessoas.filter(x=>x && typeof x.id==='string' && typeof x.nome==='string') : [],
@@ -553,7 +561,6 @@
     });
     entries = (l.data||[]).filter(e=>okDT(e.ini)&&okDT(e.fim)).map(e=>({id:e.id, ini:e.ini, fim:e.fim, pessoa:e.pessoa||'', dono:e.user_id}));
     aplicarMotoristas();
-    if(souAdmin) await carregarAdmin();
     saveLocal(); fillCfgInputs(); render();
     setSync('✓ salvo','ok');
     // primeira vez na conta e há dados antigos neste aparelho
@@ -680,7 +687,7 @@
     carregarConta();
   }
   function sair(){
-    perfilOk = null; souAdmin = false; motoristas = []; grupos = []; perfis = {}; $('tabAdmin').hidden = true;
+    perfilOk = null; souAdmin = false; meusPapeis = {}; motoristas = []; grupos = []; perfis = {}; $('tabAdmin').hidden = true;
     uid = null; cfg = Object.assign({}, CFG_DEF); entries = [];
     fillCfgInputs(); render(); setSync('');
     $('cardImport').hidden = true; $('lSenha').value = '';
@@ -751,7 +758,7 @@
   function fillPessoaSelect(sel, comTodos){
     const cur = sel.value;
     const usados = new Set(entries.map(e=>e.pessoa||'-'));
-    let opts = cfg.pessoas.map(p=>[p.id, p.rotulo||p.nome]);
+    let opts = (comTodos ? cfg.pessoas : cfg.pessoas.filter(p=>p.lanca!==false)).map(p=>[p.id, p.rotulo||p.nome]);
     if(comTodos){
       entries.forEach(e=>{ if(e.pessoa && !pessoaDe(e.pessoa) && !opts.some(o=>o[0]===e.pessoa)) opts.push([e.pessoa,'(removido)']); });
       if(usados.has('-')) opts.push(['-','Sem nome']);
@@ -784,8 +791,10 @@
     fillPessoaSelect($('fPessoa'), false);
     fillPessoaSelect($('filtroP'), true);
     $('filtroP').hidden = cfg.pessoas.length===0 && !entries.some(e=>e.pessoa);
-    $('fPessoa').parentElement.hidden = cfg.pessoas.length===0;
-    $('semPessoas').hidden = cfg.pessoas.length>0;
+    const lancaveis = cfg.pessoas.filter(p=>p.lanca!==false);
+    $('fPessoa').parentElement.hidden = lancaveis.length===0;
+    $('semPessoas').hidden = lancaveis.length>0;
+    $('soVer').hidden = !soConsulta(); $('cardForm').hidden = soConsulta();
     $('semPessoas').innerHTML = souAdmin ? 'Nenhum motorista cadastrado. <button type="button" class="linkb" data-tab="admin">Cadastrar no Admin</button>' : 'Nenhum motorista liberado para você ainda. Peça ao administrador para te colocar num grupo.';
     const f = $('filtro').value;
     const rows = filtraP(doMes(f), $('filtroP').value).reverse();
@@ -795,7 +804,7 @@
           <div class="hrs"><span class="c-full">${fmtH(r.m100)}</span> a 100% · <span class="c-half">${fmtH(r.m50)}</span> a 50%${r.mNorm?` · <span class="muted">${fmtH(r.mNorm)} jornada normal (não conta)</span>`:''}</div></div>
         <div><div class="val">${brl(r.total)}</div>
           ${e.dono && e.dono!==uid ? `<div class="por" style="text-align:right">lançado por ${esc(nomePerfil(e.dono)||'outro usuário')}</div>` : ''}
-          <div style="text-align:right">${(!e.dono||e.dono===uid)?`<button class="x" data-ed="${esc(e.id)}">editar</button>`:''}${(!e.dono||e.dono===uid||souAdmin)?`<button class="x danger" data-del="${esc(e.id)}">excluir</button>`:''}</div></div>
+          <div style="text-align:right">${((!e.dono||e.dono===uid) && !soConsulta() && (!e.pessoa || (pessoaDe(e.pessoa)||{}).lanca!==false))?`<button class="x" data-ed="${esc(e.id)}">editar</button>`:''}${(!e.dono||e.dono===uid||souAdmin)?`<button class="x danger" data-del="${esc(e.id)}">excluir</button>`:''}</div></div>
       </div>`).join('')
       : '<div class="empty">Nenhum lançamento neste mês. Informe início e fim acima.</div>';
     $('tVal').textContent = brl(T.total);
@@ -840,8 +849,8 @@
 
   // ---------- admin ----------
   async function carregarAdmin(){
-    const r = await sb.from('grupo_membros').select('grupo_id,user_id');
-    membros = r.data || [];
+    const r = await sb.from('grupo_membros').select('grupo_id,user_id,papel');
+    if(!r.error){ membros = r.data || []; meusPapeis = {}; membros.filter(x=>x.user_id===uid).forEach(x=>{ meusPapeis[x.grupo_id] = x.papel; }); }
   }
   function aErro(e){ console.error(e); $('aMsg').textContent = 'Erro: ' + (e.message||e) + '. Tente de novo.'; }
   async function recarregarAdmin(){
@@ -851,25 +860,28 @@
     await carregarAdmin(); aplicarMotoristas(); saveCfg(); render(); renderAdmin();
   }
   function renderAdmin(){
-    if(!souAdmin) return;
+    if(!gerenteDeAlgum()) return;
+    $('aTopo').hidden = !souAdmin; $('aUsuariosCard').hidden = !souAdmin;
     const act = document.activeElement; if(act && act.closest && act.closest('#aGrupos') && act.tagName==='INPUT' && act.value) return;
     const nomeU = id => { const p = perfis[id]; return p ? p.nome + ' ' + p.sobrenome : '(sem cadastro)'; };
     const usuarios = todosPerfis.slice().sort((a,b)=>(a.nome+a.sobrenome).localeCompare(b.nome+b.sobrenome));
-    $('aGrupos').innerHTML = grupos.length ? grupos.map(g=>{
+    const gsVis = grupos.filter(g=>gerenciaGrupo(g.id));
+    $('aGrupos').innerHTML = gsVis.length ? gsVis.map(g=>{
       const ms = motoristas.filter(m=>m.grupo_id===g.id).sort((a,b)=>a.nome.localeCompare(b.nome));
       const us = membros.filter(x=>x.grupo_id===g.id).map(x=>x.user_id);
       const fora = usuarios.filter(u=>!us.includes(u.user_id));
       return `<div class="card gcard" data-g="${g.id}">
-        <div class="ghead"><h3>${esc(g.nome)}</h3><span><button class="x" data-aren="${g.id}">renomear</button><button class="x danger" data-adelg="${g.id}">excluir grupo</button></span></div>
+        <div class="ghead"><h3>${esc(g.nome)}</h3>${souAdmin?`<span><button class="x" data-aren="${g.id}">renomear</button><button class="x danger" data-adelg="${g.id}">excluir grupo</button></span>`:''}</div>
         <div class="sub">Motoristas (${ms.length})</div>
         <div class="chips">${ms.map(m=>`<span class="chip">${esc(m.nome)}<button title="Remover ${esc(m.nome)}" aria-label="Remover ${esc(m.nome)}" data-adelm="${esc(m.id)}">×</button></span>`).join('') || '<span class="muted">Nenhum motorista.</span>'}</div>
         <div class="rowx" style="margin-top:0"><input type="text" placeholder="Nome do motorista" maxlength="80" data-anovo="${g.id}" aria-label="Novo motorista em ${esc(g.nome)}" style="flex:1"><button type="button" data-aaddm="${g.id}">Adicionar</button></div>
-        <div class="sub">Usuários com acesso (${us.length})</div>
-        <div class="chips">${us.map(u=>`<span class="chip">${esc(nomeU(u))}${u===uid?' (você)':''}<button title="Tirar acesso" aria-label="Tirar acesso de ${esc(nomeU(u))}" data-adelu="${u}" data-grupo="${g.id}">×</button></span>`).join('') || '<span class="muted">Ninguém ainda.</span>'}</div>
-        ${fora.length ? `<div class="rowx" style="margin-top:0"><select data-asel="${g.id}" aria-label="Usuário para dar acesso" style="flex:1"><option value="">Escolher usuário…</option>${fora.map(u=>`<option value="${u.user_id}">${esc(u.nome+' '+u.sobrenome)}${u.email?' – '+esc(u.email):''}</option>`).join('')}</select><button type="button" data-aaddu="${g.id}">Dar acesso</button></div>` : '<div class="muted">Todos os usuários já têm acesso.</div>'}
-      </div>`; }).join('') : '<div class="card"><div class="empty">Nenhum grupo ainda. Crie o primeiro acima.</div></div>';
+        ${souAdmin ? `<div class="sub">Usuários com acesso (${us.length})</div>
+        <div>${us.map(u=>{ const pa = (membros.find(x=>x.grupo_id===g.id && x.user_id===u)||{}).papel||'lancar';
+          return `<div class="urow" style="align-items:center"><span>${esc(nomeU(u))}${u===uid?' (você)':''}</span><span style="display:flex;gap:4px;align-items:center"><select data-apapel="${u}" data-grupo="${g.id}" aria-label="Permissão de ${esc(nomeU(u))}" style="width:auto;padding:5px 6px;font-size:13px">${Object.entries(PAPEIS).map(([k,v])=>`<option value="${k}" ${k===pa?'selected':''}>${v}</option>`).join('')}</select><button class="x danger" title="Tirar acesso" aria-label="Tirar acesso de ${esc(nomeU(u))}" data-adelu="${u}" data-grupo="${g.id}">tirar</button></span></div>`; }).join('') || '<div class="muted">Ninguém ainda.</div>'}</div>
+        ${fora.length ? `<div class="rowx" style="margin-top:6px;flex-wrap:wrap"><select data-asel="${g.id}" aria-label="Usuário para dar acesso" style="flex:2;min-width:160px"><option value="">Escolher usuário…</option>${fora.map(u=>`<option value="${u.user_id}">${esc(u.nome+' '+u.sobrenome)}${u.email?' – '+esc(u.email):''}</option>`).join('')}</select><select data-anovopapel="${g.id}" aria-label="Permissão" style="flex:1;min-width:140px">${Object.entries(PAPEIS).map(([k,v])=>`<option value="${k}" ${k==='lancar'?'selected':''}>${v}</option>`).join('')}</select><button type="button" data-aaddu="${g.id}">Dar acesso</button></div>` : '<div class="muted">Todos os usuários já têm acesso.</div>'}` : ''}
+      </div>`; }).join('') : '<div class="card"><div class="empty">' + (souAdmin ? 'Nenhum grupo ainda. Crie o primeiro acima.' : 'Nenhum grupo para gerenciar.') + '</div></div>';
     $('aUsuarios').innerHTML = usuarios.length ? usuarios.map(u=>{
-      const gs = membros.filter(x=>x.user_id===u.user_id).map(x=>grupoNome(x.grupo_id)).filter(Boolean);
+      const gs = membros.filter(x=>x.user_id===u.user_id).map(x=>grupoNome(x.grupo_id) + (x.papel==='ver'?' (só ver)':x.papel==='gerenciar'?' (cadastra)':'')).filter(Boolean);
       return `<div class="urow"><div><b>${esc(u.nome+' '+u.sobrenome)}</b>${u.user_id===uid?' <span class="por">(você, admin)</span>':''}<div class="por">${esc(u.email||'')}</div></div><div class="por" style="text-align:right">${gs.length?esc(gs.join(', ')):'sem grupo'}</div></div>`; }).join('')
       : '<div class="empty">Nenhum usuário cadastrado.</div>';
   }
@@ -892,12 +904,18 @@
     const old = t.textContent; t.dataset.ok = '1'; t.textContent = txt;
     setTimeout(()=>{ if(t.isConnected){ t.textContent = old; delete t.dataset.ok; } }, 3000);
   }
+  $('aGrupos').addEventListener('change', async ev=>{
+    const t = ev.target; if(!t.dataset.apapel) return;
+    const { error } = await sb.from('grupo_membros').update({ papel: t.value }).eq('grupo_id', t.dataset.grupo).eq('user_id', t.dataset.apapel);
+    if(error) return aErro(error); recarregarAdmin();
+  });
   $('aGrupos').addEventListener('keydown', ev=>{ const g = ev.target.dataset.anovo; if(g && ev.key==='Enter'){ ev.preventDefault(); addMotorista(g); } });
   $('aGrupos').addEventListener('click', async ev=>{
     const t = ev.target.closest('button'); if(!t) return; const d = t.dataset; $('aMsg').textContent = '';
     if(d.aaddm) return addMotorista(d.aaddm);
     if(d.aaddu){ const sel = document.querySelector(`[data-asel="${d.aaddu}"]`); if(!sel.value) return;
-      const { error } = await sb.from('grupo_membros').insert({ grupo_id: d.aaddu, user_id: sel.value }); if(error) return aErro(error); return recarregarAdmin(); }
+      const pap = document.querySelector(`[data-anovopapel="${d.aaddu}"]`).value || 'lancar';
+      const { error } = await sb.from('grupo_membros').insert({ grupo_id: d.aaddu, user_id: sel.value, papel: pap }); if(error) return aErro(error); return recarregarAdmin(); }
     if(d.adelu) return confirma(t, '?', async ()=>{ const { error } = await sb.from('grupo_membros').delete().eq('grupo_id', d.grupo).eq('user_id', d.adelu); if(error) return aErro(error); recarregarAdmin(); });
     if(d.adelm) return confirma(t, '✓?', async ()=>{ const { error } = await sb.from('motoristas').delete().eq('id', d.adelm); if(error) return aErro(error); recarregarAdmin(); });
     if(d.adelg){ const g = grupos.find(x=>x.id===d.adelg); const n = motoristas.filter(m=>m.grupo_id===d.adelg).length;
@@ -1072,7 +1090,8 @@
   });
   $('form').addEventListener('submit', async ev=>{
     ev.preventDefault();
-    const ini = $('fIni').value, fim = $('fFim').value, pessoa = cfg.pessoas.length ? $('fPessoa').value : '';
+    if(soConsulta()) return;
+    const ini = $('fIni').value, fim = $('fFim').value, pessoa = cfg.pessoas.some(p=>p.lanca!==false) ? $('fPessoa').value : '';
     if(!ini || !fim){ $('msg').textContent = 'Preencha início e fim.'; return; }
     if(fim <= ini){ $('msg').textContent = 'O fim precisa ser depois do início.'; return; }
     if(parse(fim) - parse(ini) > 45*864e5){ $('msg').textContent = 'Período maior que 45 dias, confira as datas.'; return; }
@@ -1153,7 +1172,7 @@
   // ---------- abas ----------
   function showTab(t){
     document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.tab===t));
-    if(t==='admin' && !souAdmin) t = 'lancar';
+    if(t==='admin' && !gerenteDeAlgum()) t = 'lancar';
     ['lancar','painel','rel','config','admin'].forEach(p=>$('pane-'+p).hidden = p!==t);
     if(t==='admin') renderAdmin();
     if(t==='painel') renderPainel();
