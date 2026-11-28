@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
     s.setDomStorageEnabled(true);
     s.setDatabaseEnabled(true);
     s.setAllowFileAccess(true);
-    s.setCacheMode(WebSettings.LOAD_DEFAULT);
+    s.setCacheMode(WebSettings.LOAD_NO_CACHE);
     CookieManager.getInstance().setAcceptCookie(true);
     web.addJavascriptInterface(new Ponte(), "Android");
     web.setWebViewClient(new WebViewClient() {
@@ -74,7 +74,7 @@ public class MainActivity extends Activity {
     Uri d = i == null ? null : i.getData();
     if (d == null || !"br.horasextras.app".equals(d.getScheme())) return false;
     String frag = d.getEncodedFragment(), q = d.getEncodedQuery();
-    String url = URL_ONLINE + (q != null ? "?" + q : "") + (frag != null ? "#" + frag : "");
+    String url = URL_ONLINE + "?app=" + System.currentTimeMillis() + (q != null ? "&" + q : "") + (frag != null ? "#" + frag : "");
     offline = false; web.loadUrl(url);
     return true;
   }
@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
       return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
     } catch (Exception e) { return true; }
   }
-  private void abrirOnline() { offline = false; web.loadUrl(URL_ONLINE); }
+  private void abrirOnline() { offline = false; web.loadUrl(URL_ONLINE + "?app=" + System.currentTimeMillis()); }
   private void abrirOffline() { offline = true; web.loadUrl(URL_OFFLINE); }
 
   @Override protected void onActivityResult(int req, int res, Intent data) {
@@ -105,6 +105,7 @@ public class MainActivity extends Activity {
 
   class Ponte {
     // sessão de login guardada no app (sobrevive a fechar o app)
+    @JavascriptInterface public String versao() { return "1.3"; }
     @JavascriptInterface public String lerSessao(String k) { return getSharedPreferences("sessao", MODE_PRIVATE).getString(k, null); }
     @JavascriptInterface public void guardarSessao(String k, String v) { getSharedPreferences("sessao", MODE_PRIVATE).edit().putString(k, v).commit(); }
     @JavascriptInterface public void apagarSessao(String k) { getSharedPreferences("sessao", MODE_PRIVATE).edit().remove(k).commit(); }

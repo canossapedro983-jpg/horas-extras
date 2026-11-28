@@ -110,6 +110,7 @@
         <label>E-mail<input type="email" id="lEmail" required autocomplete="email" inputmode="email"></label>
         <label style="margin-top:10px" id="lSenhaBox">Senha<input type="password" id="lSenha" required minlength="6" autocomplete="current-password"></label>
         <div class="msg" id="lMsg"></div>
+      <div id="verApp" class="muted" style="font-size:11px;text-align:center;margin-top:12px"></div>
         <div class="muted ok" id="lOk" style="margin-top:6px"></div>
         <button class="primary wide" type="submit" id="lBtn">Entrar</button>
       </form>
@@ -505,6 +506,7 @@
   // erro voltando do Google
   (()=>{ const h = new URLSearchParams(location.hash.slice(1)); const q = new URLSearchParams(location.search); const err = h.get('error_description') || q.get('error_description');
     if(err){ $('lMsg').textContent = 'Login com Google falhou: ' + err; history.replaceState(null,'',location.pathname); } })();
+  if(window.Android){ const v = window.Android.versao ? window.Android.versao() : '1.1 ou anterior'; $('verApp').textContent = 'App ' + v + (window.Android.lerSessao ? ' · login guardado no app' : ' · atualize o app'); }
   $('btnSair').addEventListener('click', async ()=>{ await sb.auth.signOut(); });
 
   let sessaoAtual = null, recuperando = false;
