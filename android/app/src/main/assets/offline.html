@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sem internet</title>
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:#f6f7f9;color:#1d232b;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px;box-sizing:border-box}
+  .c{max-width:320px}
+  h1{font-size:20px;margin:0 0 8px}
+  p{color:#66707c;margin:0 0 20px}
+  button{font:inherit;font-weight:600;background:#1f6feb;color:#fff;border:none;border-radius:10px;padding:12px 22px}
+</style>
+</head>
+<body>
+  <div class="c">
+    <h1>Sem internet</h1>
+    <p>O app precisa de internet para entrar na sua conta e salvar as horas. Conecte e tente de novo.</p>
+    <button onclick="window.Android && Android.tentarDeNovo()">Tentar de novo</button>
+  </div>
+</body>
+</html>

@@ -15,3 +15,8 @@ Settings → Pages → Source: **Deploy from a branch** → Branch: **main** / *
 ## Supabase
 
 Depois de publicar, em Authentication → URL Configuration coloque a URL do site em **Site URL** e em **Redirect URLs**, para os links de confirmação e de nova senha voltarem para o site.
+
+## App de celular
+
+- **Qualquer celular:** abra o site e use "Instalar app" (Android/Chrome) ou Compartilhar → "Adicionar à Tela de Início" (iPhone).
+- **APK Android:** gerado automaticamente pelo GitHub Actions a cada mudança em `android/`. Baixe em Releases → `HorasExtras.apk`.

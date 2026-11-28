@@ -2,10 +2,17 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calculadora de Horas Extras</title>
 <meta name="description" content="Calcule horas extras 50% e 100%, com relatório mensal por pessoa.">
 <meta name="theme-color" content="#1f6feb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Horas Extras">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   :root{
     --bg:#f6f7f9; --card:#fff; --ink:#1d232b; --muted:#66707c; --line:#e3e6ea;
@@ -17,7 +24,7 @@
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4}
-  .wrap{max-width:680px;margin:0 auto;padding:18px 14px 50px}
+  .wrap{max-width:680px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(50px + env(safe-area-inset-bottom))}
   .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
   h1{font-size:20px;margin:0}
   #sync{font-size:12px;color:var(--muted)}
@@ -117,6 +124,17 @@
   </div>
 
   <div id="telaApp" hidden>
+  <div class="card" id="cardInstalar" hidden>
+    <div style="display:flex;gap:12px;align-items:center">
+      <img src="icons/icon-192.png" alt="" width="44" height="44" style="border-radius:10px">
+      <div style="flex:1"><b>Use como app no celular</b><div class="muted" id="instTxt">Instale para abrir direto da tela inicial.</div></div>
+    </div>
+    <div class="btns">
+      <button type="button" class="primary" id="btnInstalar" hidden>Instalar app</button>
+      <a id="lnkApk" hidden class="primary" style="text-decoration:none;display:inline-block;padding:9px 14px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600">Baixar APK (Android)</a>
+      <button type="button" class="x" id="btnInstFechar">Agora não</button>
+    </div>
+  </div>
   <div class="card" id="cardImport" hidden>
     <div id="impTxt"></div>
     <div class="btns"><button type="button" class="primary" id="btnImp">Enviar para minha conta</button><button type="button" id="btnImpNao">Não, ignorar</button></div>
@@ -273,7 +291,7 @@
     <div class="card">
       <div class="h2">Conta</div>
       <div class="muted" id="contaEmail"></div>
-      <div class="btns"><button type="button" id="btnSair">Sair</button></div>
+      <div class="btns"><button type="button" id="btnSair">Sair</button><button type="button" id="btnInstContas" hidden>Instalar app no celular</button></div>
     </div>
   </div>
   </div>
@@ -661,7 +679,8 @@
   }
   let downloads = null;
   // Fora do Claude (site próprio): download nativo pelo navegador
-  const nativeSave = ({filename, data}) => { const url = URL.createObjectURL(new Blob([data], {type:'text/csv;charset=utf-8'})); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 2000); return Promise.resolve(); };
+  const nativeSave = ({filename, data}) => {
+    if(window.Android && window.Android.salvar){ const ok = window.Android.salvar(filename, data); if(!ok) return Promise.reject(new Error('falhou')); $('relMsg').textContent = 'Salvo em Downloads: '+filename; return Promise.resolve(); } const url = URL.createObjectURL(new Blob([data], {type:'text/csv;charset=utf-8'})); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 2000); return Promise.resolve(); };
   downloads = {save: nativeSave}; $('btnBaixar').hidden = false;
   $('btnBaixar').addEventListener('click', async ()=>{
     const m = $('relMes').value;
@@ -757,6 +776,7 @@
   // ---------- backup ----------
   $('btnBackup').addEventListener('click', ()=>{
     const d = new Date(); const data = JSON.stringify({app:'horas-extras', versao:1, cfg, entries}, null, 1);
+    if(window.Android && window.Android.salvar){ $('bkMsg').textContent = window.Android.salvar('backup-horas-extras-'+ymd(d)+'.json', data) ? 'Salvo em Downloads.' : 'Não foi possível salvar.'; return; }
     const url = URL.createObjectURL(new Blob([data], {type:'application/json'}));
     const a = document.createElement('a'); a.href = url; a.download = 'backup-horas-extras-'+ymd(d)+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 2000);
   });
@@ -793,6 +813,35 @@
   // ---------- início ----------
   fillCfgInputs();
   render();
+  // ---------- instalar como app ----------
+  const REPO = 'horas-extras';
+  const APK_URL = 'https://github.com/canossapedro983-jpg/'+REPO+'/releases/latest/download/HorasExtras.apk';
+  const ua = navigator.userAgent;
+  const noApk = !!window.Android;
+  const standalone = noApk || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isAndroid = /Android/i.test(ua), isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  let promptInst = null, fechou = false;
+  try{ fechou = localStorage.getItem(KEY+'-inst-fechou')==='1'; }catch(e){}
+  $('lnkApk').href = APK_URL;
+  function atualizaInstalar(){
+    if(standalone){ $('cardInstalar').hidden = true; $('btnInstContas').hidden = true; return; }
+    const temAlgo = !!promptInst || isAndroid || isIOS;
+    $('btnInstalar').hidden = !promptInst;
+    $('lnkApk').hidden = !isAndroid;
+    $('instTxt').textContent = isIOS ? 'No iPhone: toque em Compartilhar (□↑) e depois em "Adicionar à Tela de Início".'
+      : promptInst ? 'Instale para abrir direto da tela inicial, como um app.'
+      : isAndroid ? 'Baixe o APK, ou no Chrome toque em ⋮ → "Instalar app".' : 'No celular, abra este site e instale pela tela inicial.';
+    $('btnInstContas').hidden = !temAlgo;
+    $('cardInstalar').hidden = fechou || !temAlgo;
+  }
+  window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); promptInst = e; atualizaInstalar(); });
+  window.addEventListener('appinstalled', ()=>{ promptInst = null; $('cardInstalar').hidden = true; });
+  $('btnInstalar').addEventListener('click', async ()=>{ if(!promptInst) return; promptInst.prompt(); try{ await promptInst.userChoice; }catch(e){} promptInst = null; atualizaInstalar(); });
+  $('btnInstFechar').addEventListener('click', ()=>{ fechou = true; try{ localStorage.setItem(KEY+'-inst-fechou','1'); }catch(e){} $('cardInstalar').hidden = true; });
+  $('btnInstContas').addEventListener('click', ()=>{ fechou = false; atualizaInstalar(); $('cardInstalar').hidden = false; showTab('lancar'); });
+  atualizaInstalar();
+  if('serviceWorker' in navigator && location.protocol==='https:' && !noApk) navigator.serviceWorker.register('sw.js').catch(()=>{});
+
   setModo('entrar');
   initAuth();
 })();
