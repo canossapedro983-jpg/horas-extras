@@ -56,6 +56,8 @@
   .tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:12px}
   .tab{flex:1;border:none;background:none;color:var(--muted);font-weight:600;padding:9px 4px;font-size:14px}
   .tab.on{background:var(--accent);color:#fff}
+  .ok{color:var(--ok)}
+  .muted.ok:empty{display:none}
   .linkb{border:none;background:none;color:var(--accent);padding:0;font-weight:600;text-decoration:underline}
   .h2{font-weight:600;margin-bottom:8px}
   .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
@@ -84,7 +86,41 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><h1>Horas Extras</h1><span id="sync">conectando…</span></div>
+  <div class="top"><h1>Horas Extras</h1><span id="sync"></span></div>
+
+  <div id="telaLogin" hidden>
+    <div class="card" style="max-width:420px;margin:20px auto">
+      <div class="tabs" style="margin-bottom:14px">
+        <button type="button" class="tab on" data-auth="entrar">Entrar</button>
+        <button type="button" class="tab" data-auth="criar">Criar conta</button>
+      </div>
+      <form id="fLogin" autocomplete="on">
+        <label>E-mail<input type="email" id="lEmail" required autocomplete="email" inputmode="email"></label>
+        <label style="margin-top:10px" id="lSenhaBox">Senha<input type="password" id="lSenha" required minlength="6" autocomplete="current-password"></label>
+        <div class="msg" id="lMsg"></div>
+        <div class="muted ok" id="lOk" style="margin-top:6px"></div>
+        <button class="primary wide" type="submit" id="lBtn">Entrar</button>
+      </form>
+      <button type="button" class="x" id="lEsqueci" style="width:100%;margin-top:6px">Esqueci a senha</button>
+    </div>
+  </div>
+
+  <div id="telaNovaSenha" hidden>
+    <div class="card" style="max-width:420px;margin:20px auto">
+      <div class="h2">Nova senha</div>
+      <form id="fNova">
+        <label>Nova senha (mínimo 6 caracteres)<input type="password" id="nSenha" required minlength="6" autocomplete="new-password"></label>
+        <div class="msg" id="nMsg"></div>
+        <button class="primary wide" type="submit">Salvar senha</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="telaApp" hidden>
+  <div class="card" id="cardImport" hidden>
+    <div id="impTxt"></div>
+    <div class="btns"><button type="button" class="primary" id="btnImp">Enviar para minha conta</button><button type="button" id="btnImpNao">Não, ignorar</button></div>
+  </div>
   <div class="tabs" role="tablist">
     <button type="button" class="tab on" data-tab="lancar" role="tab">Lançar</button>
     <button type="button" class="tab" data-tab="rel" role="tab">Relatório</button>
@@ -216,7 +252,7 @@
 
     <div class="card">
       <div class="h2">Backup</div>
-      <p class="muted" style="margin:0 0 10px">Os dados ficam salvos neste navegador. Para passar para outro aparelho ou guardar uma cópia, baixe o backup e importe no outro.</p>
+      <p class="muted" style="margin:0 0 10px">Seus dados ficam salvos na sua conta e aparecem em qualquer aparelho em que você entrar. Se quiser, baixe uma cópia de segurança.</p>
       <div class="btns" style="margin-top:0">
         <button type="button" id="btnBackup">Baixar backup</button>
         <label class="chk" style="cursor:pointer">Importar backup<input type="file" id="fBackup" accept=".json,application/json" hidden></label>
@@ -233,9 +269,17 @@
       </div>
       <div class="hol" id="holList"></div>
     </div>
+
+    <div class="card">
+      <div class="h2">Conta</div>
+      <div class="muted" id="contaEmail"></div>
+      <div class="btns"><button type="button" id="btnSair">Sair</button></div>
+    </div>
+  </div>
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 (function(){
   const KEY = 'calc-horas-extras-v2', OLD = 'calc-horas-extras-v1';
@@ -266,97 +310,184 @@
   const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   function setSync(txt, cls){ const s = $('sync'); s.textContent = txt; s.className = cls||''; }
 
-  // ---------- cache local (funciona mesmo sem banco) ----------
-  function loadLocal(){
+  // ---------- Supabase ----------
+  const SB_URL = 'https://ypgswmlpycuqexbqptpa.supabase.co';
+  const SB_KEY = 'sb_publishable_FpsstdBVCxtCLRUvSiDQBw__emY7v-1';
+  const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+  let uid = null;
+  const cacheKey = () => KEY + '-u-' + uid;
+
+  function saveLocal(){ if(!uid) return; try{ localStorage.setItem(cacheKey(), JSON.stringify(Object.assign({}, cfg, {entries}))); }catch(e){} }
+  function loadCache(){
+    try{ const s = JSON.parse(localStorage.getItem(cacheKey())); if(s){ entries = (s.entries||[]).filter(e=>okDT(e.ini)&&okDT(e.fim)); const c = Object.assign({}, s); delete c.entries; cfg = Object.assign({}, CFG_DEF, c); return true; } }catch(e){}
+    return false;
+  }
+  // dados antigos deste aparelho (de antes do login)
+  function loadOldDevice(){
     try{
       const s = JSON.parse(localStorage.getItem(KEY));
-      if(s){ entries = (s.entries||[]).filter(e=>okDT(e.ini)&&okDT(e.fim)).map(e=>({id:e.id, ini:e.ini, fim:e.fim, pessoa: typeof e.pessoa==='string'?e.pessoa:''})); const c = Object.assign({}, s); delete c.entries; cfg = Object.assign({}, CFG_DEF, c); return; }
+      if(s && Array.isArray(s.entries)){ const c = Object.assign({}, s); delete c.entries;
+        return { cfg:c, entries: s.entries.filter(e=>okDT(e.ini)&&okDT(e.fim)).map(e=>({id:String(e.id||newId()), ini:e.ini, fim:e.fim, pessoa: typeof e.pessoa==='string'?e.pessoa:''})) }; }
       const o = JSON.parse(localStorage.getItem(OLD));
-      if(o && o.cfg){
-        const v = parseFloat(o.cfg.valor)||0;
-        if(v){ cfg.v100 = (v*(1+(+o.cfg.p1||100)/100)).toFixed(2); cfg.v50 = (v*(1+(+o.cfg.p2||50)/100)).toFixed(2); cfg.v50manual = true; }
-        cfg.ini = o.cfg.ini||'07:00'; cfg.fim = o.cfg.fim||'16:48'; cfg.extras = o.extras||[];
-        entries = (o.entries||[]).map(e=>{ let df = e.data; if(e.fim<=e.ini){ const n = parse(e.data+'T00:00'); n.setDate(n.getDate()+1); df = ymd(n); } return {id:e.id, ini:e.data+'T'+e.ini, fim:df+'T'+e.fim}; });
+      if(o && o.cfg && Array.isArray(o.entries)){
+        const c = {}; const v = parseFloat(o.cfg.valor)||0;
+        if(v){ c.v100 = (v*(1+(+o.cfg.p1||100)/100)).toFixed(2); c.v50 = (v*(1+(+o.cfg.p2||50)/100)).toFixed(2); c.v50manual = true; }
+        c.ini = o.cfg.ini||'07:00'; c.fim = o.cfg.fim||'16:48'; c.extras = o.extras||[];
+        return { cfg:c, entries: o.entries.map(e=>{ let df = e.data; if(e.fim<=e.ini){ const n = parse(e.data+'T00:00'); n.setDate(n.getDate()+1); df = ymd(n); } return {id:String(e.id), ini:e.data+'T'+e.ini, fim:df+'T'+e.fim, pessoa:''}; }) };
       }
     }catch(e){}
+    return null;
   }
-  function saveLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(Object.assign({}, cfg, {entries}))); }catch(e){} }
 
-  // ---------- banco de dados ----------
-  let cfgTimer = null, cfgWriting = Promise.resolve(), cfgDirty = false;
+  let cfgTimer = null, cfgWriting = Promise.resolve();
   function saveCfg(){
     saveLocal();
-    if(!cloud) return;
-    clearTimeout(cfgTimer); cfgDirty = true;
+    if(!uid) return;
+    clearTimeout(cfgTimer);
     cfgTimer = setTimeout(()=>{
-      const body = JSON.parse(JSON.stringify(cfg));
-      cfgWriting = cfgWriting.then(()=>db.doc('config/geral').set(body)).catch(dbErr).then(()=>{ cfgDirty = false; });
+      const body = JSON.parse(JSON.stringify(cfg)), quem = uid;
+      setSync('salvando…');
+      cfgWriting = cfgWriting.then(async ()=>{
+        if(quem !== uid) return;
+        const { error } = await sb.from('config').upsert({ user_id: quem, data: body, updated_at: new Date().toISOString() });
+        if(error) dbErr(error); else setSync('✓ salvo','ok');
+      });
     }, 600);
   }
   async function putEntry(e){
-    saveLocal();
-    if(!cloud) return;
-    try{ await db.collection('lancamentos').doc(e.id).set({ini:e.ini, fim:e.fim, mes:e.ini.slice(0,7), pessoa:e.pessoa||''}); }catch(err){ dbErr(err); }
+    saveLocal(); setSync('salvando…');
+    const { error } = await sb.from('lancamentos').upsert({ user_id: uid, id: e.id, ini: e.ini, fim: e.fim, pessoa: e.pessoa||'' });
+    if(error) dbErr(error); else setSync('✓ salvo','ok');
   }
   async function delEntry(id){
-    saveLocal();
-    if(!cloud) return;
-    try{ await db.collection('lancamentos').doc(id).delete(); }catch(err){ dbErr(err); }
+    saveLocal(); setSync('salvando…');
+    const { error } = await sb.from('lancamentos').delete().eq('id', id);
+    if(error) dbErr(error); else setSync('✓ salvo','ok');
   }
-  function dbErr(err){
-    const c = err && err.code;
-    if(c==='quota_exceeded') setSync('banco cheio – apague lançamentos antigos','bad');
-    else if(c==='invalid_argument') setSync('sem permissão para salvar no banco','bad');
-    else setSync('erro ao salvar no banco – tente de novo','bad');
+  function dbErr(err){ console.error(err); setSync('erro ao salvar – verifique a internet','bad'); }
+
+  let carregando = false;
+  async function carregarConta(){
+    if(carregando || !uid) return; carregando = true;
+    const quem = uid;
+    setSync('carregando…');
+    const [c, l] = await Promise.all([
+      sb.from('config').select('data').maybeSingle(),
+      sb.from('lancamentos').select('id,ini,fim,pessoa').order('ini', {ascending:false}).limit(5000)
+    ]);
+    carregando = false;
+    if(quem !== uid) return;
+    if(c.error || l.error){ setSync('sem conexão – mostrando cópia salva','bad'); return; }
+    const d = (c.data && c.data.data) || {};
+    cfg = Object.assign({}, CFG_DEF, d, {
+      pessoas: Array.isArray(d.pessoas) ? d.pessoas.filter(x=>x && typeof x.id==='string' && typeof x.nome==='string') : [],
+      extras: Array.isArray(d.extras) ? d.extras.filter(h=>h && /^\d{4}-\d{2}-\d{2}$/.test(h.data)) : []
+    });
+    entries = (l.data||[]).filter(e=>okDT(e.ini)&&okDT(e.fim)).map(e=>({id:e.id, ini:e.ini, fim:e.fim, pessoa:e.pessoa||''}));
+    saveLocal(); fillCfgInputs(); render();
+    setSync('✓ salvo','ok');
+    // primeira vez na conta e há dados antigos neste aparelho
+    const old = loadOldDevice();
+    let ignorou = false; try{ ignorou = localStorage.getItem(KEY+'-ignorar-'+uid)==='1'; }catch(e){}
+    if(old && old.entries.length && !entries.length && !ignorou){
+      $('impTxt').textContent = 'Encontrei ' + old.entries.length + ' lançamento(s) salvos neste aparelho antes do login. Quer enviar para a sua conta?';
+      $('cardImport').hidden = false;
+      $('btnImp').onclick = async ()=>{
+        $('btnImp').disabled = true; setSync('enviando…');
+        const rows = old.entries.map(e=>({user_id:uid, id:e.id, ini:e.ini, fim:e.fim, pessoa:e.pessoa||''})).filter(r=>r.fim > r.ini);
+        const r1 = await sb.from('lancamentos').upsert(rows);
+        if(!c.data){ cfg = Object.assign({}, CFG_DEF, old.cfg, {pessoas: Array.isArray(old.cfg.pessoas)?old.cfg.pessoas:[], extras: Array.isArray(old.cfg.extras)?old.cfg.extras:[]}); saveCfg(); await new Promise(r=>setTimeout(r,800)); await cfgWriting; }
+        $('btnImp').disabled = false;
+        if(r1.error){ dbErr(r1.error); return; }
+        try{ localStorage.removeItem(KEY); localStorage.removeItem(OLD); }catch(e){}
+        $('cardImport').hidden = true; carregarConta();
+      };
+      $('btnImpNao').onclick = ()=>{ try{ localStorage.setItem(KEY+'-ignorar-'+uid,'1'); }catch(e){} $('cardImport').hidden = true; };
+    }
   }
 
-  async function connect(){
-    let d = null;
-    if(!(window.claude && window.claude.use)){ setSync('salvo neste aparelho'); return; }
-    try{ d = await (window.claude && window.claude.use ? window.claude.use('db') : null); }catch(e){}
-    if(!d){ setSync('salvo neste aparelho'); return; }
-    db = d;
-    let gotCfg = false, gotList = false, migrated = false, migrating = false;
-    const timer = setTimeout(()=>{ if(!cloud) setSync('banco não respondeu – salvando neste aparelho','bad'); }, 10000);
-    const ready = async () => {
-      if(!gotCfg || !gotList || cloud) return;
-      cloud = true; clearTimeout(timer);
-      setSync('✓ salvo no banco de dados','ok');
-    };
-    let cfgSnapFirst = null, listFirst = null;
-    const maybeMigrate = async () => {
-      // primeira vez: banco vazio e há dados locais -> envia
-      if(migrated || cfgSnapFirst===null || listFirst===null) return;
-      migrated = true;
-      if(!cfgSnapFirst.exists && listFirst.empty){
-        const local = entries.slice(), lc = JSON.parse(JSON.stringify(cfg));
-        cloud = true; migrating = true;
-        try{
-          await db.doc('config/geral').set(lc);
-          for(const e of local) await db.collection('lancamentos').doc(e.id).set({ini:e.ini, fim:e.fim, mes:e.ini.slice(0,7), pessoa:e.pessoa||''});
-        }catch(err){ dbErr(err); }
-        migrating = false;
-      }
-    };
-    db.doc('config/geral').onSnapshot(snap=>{
-      if(snap.metadata.fromCache && !gotCfg && !snap.exists) return;
-      if(cfgSnapFirst===null && !snap.metadata.fromCache) { cfgSnapFirst = snap; maybeMigrate(); }
-      if(snap.exists && !snap.metadata.hasPendingWrites && !cfgDirty){
-        const d = snap.data() || {};
-        cfg = Object.assign({}, CFG_DEF, d, {pessoas: Array.isArray(d.pessoas) ? d.pessoas.filter(x=>x && typeof x.id==='string' && typeof x.nome==='string') : [], extras: Array.isArray(d.extras) ? d.extras.filter(h=>h && /^\d{4}-\d{2}-\d{2}$/.test(h.data)) : []});
-        fillCfgInputs(); saveLocal(); render();
-      }
-      if(!snap.metadata.fromCache){ gotCfg = true; ready(); }
-    }, err=>{ clearTimeout(timer); setSync('banco indisponível – salvando neste aparelho','bad'); });
-    db.collection('lancamentos').onSnapshot(qs=>{
-      if(listFirst===null && !qs.metadata.fromCache){ listFirst = qs; maybeMigrate(); }
-      if(!qs.empty || !qs.metadata.fromCache){
-        const list = qs.docs.map(s=>{ const x = s.data()||{}; return {id:s.id, ini:x.ini, fim:x.fim, pessoa: typeof x.pessoa==='string'?x.pessoa:''}; }).filter(e=>okDT(e.ini)&&okDT(e.fim));
-        if(!(qs.empty && entries.length && (!migrated || migrating))) { entries = list; saveLocal(); render(); }
-      }
-      if(!qs.metadata.fromCache){ gotList = true; ready(); }
-    }, err=>{ clearTimeout(timer); setSync('banco indisponível – salvando neste aparelho','bad'); });
+  // ---------- login ----------
+  let modoAuth = 'entrar';
+  function telas(qual){ $('telaLogin').hidden = qual!=='login'; $('telaApp').hidden = qual!=='app'; $('telaNovaSenha').hidden = qual!=='nova'; }
+  function setModo(m){
+    modoAuth = m;
+    document.querySelectorAll('[data-auth]').forEach(b=>b.classList.toggle('on', b.dataset.auth===m));
+    $('lBtn').textContent = m==='criar' ? 'Criar conta' : m==='esqueci' ? 'Enviar link para nova senha' : 'Entrar';
+    $('lSenhaBox').hidden = m==='esqueci'; $('lSenha').required = m!=='esqueci';
+    $('lSenha').autocomplete = m==='criar' ? 'new-password' : 'current-password';
+    $('lEsqueci').textContent = m==='esqueci' ? 'Voltar para entrar' : 'Esqueci a senha';
+    $('lMsg').textContent = ''; $('lOk').textContent = '';
   }
+  const traduz = m => {
+    m = String(m||'');
+    if(/invalid login/i.test(m)) return 'E-mail ou senha incorretos.';
+    if(/not confirmed/i.test(m)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
+    if(/already registered|already been registered/i.test(m)) return 'Este e-mail já tem conta. Use "Entrar".';
+    if(/rate limit|too many|security purposes/i.test(m)) return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+    if(/password.*(6|short|least)/i.test(m)) return 'A senha precisa ter pelo menos 6 caracteres.';
+    if(/valid email|invalid.*email/i.test(m)) return 'E-mail inválido.';
+    if(/fetch|network/i.test(m)) return 'Sem conexão com a internet.';
+    return 'Não deu certo: ' + m;
+  };
+  document.querySelectorAll('[data-auth]').forEach(b=>b.addEventListener('click', ()=>setModo(b.dataset.auth)));
+  $('lEsqueci').addEventListener('click', ()=>setModo(modoAuth==='esqueci' ? 'entrar' : 'esqueci'));
+  const siteURL = location.origin + location.pathname;
+  $('fLogin').addEventListener('submit', async ev=>{
+    ev.preventDefault();
+    const email = $('lEmail').value.trim(), senha = $('lSenha').value;
+    $('lMsg').textContent = ''; $('lOk').textContent = ''; $('lBtn').disabled = true;
+    try{
+      if(modoAuth==='entrar'){
+        const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+        if(error) $('lMsg').textContent = traduz(error.message);
+      } else if(modoAuth==='criar'){
+        const { data, error } = await sb.auth.signUp({ email, password: senha, options:{ emailRedirectTo: siteURL } });
+        if(error) $('lMsg').textContent = traduz(error.message);
+        else if(!data.session) $('lOk').textContent = 'Conta criada! Enviamos um link de confirmação para ' + email + '. Abra o e-mail, confirme e depois entre aqui.';
+      } else {
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: siteURL });
+        if(error) $('lMsg').textContent = traduz(error.message);
+        else $('lOk').textContent = 'Se existir conta com esse e-mail, enviamos um link para criar uma nova senha.';
+      }
+    }catch(e){ $('lMsg').textContent = traduz(e.message); }
+    $('lBtn').disabled = false;
+  });
+  $('fNova').addEventListener('submit', async ev=>{
+    ev.preventDefault();
+    const { error } = await sb.auth.updateUser({ password: $('nSenha').value });
+    if(error){ $('nMsg').textContent = traduz(error.message); return; }
+    $('nSenha').value = ''; recuperando = false; entrar();
+  });
+  $('btnSair').addEventListener('click', async ()=>{ await sb.auth.signOut(); });
+
+  let sessaoAtual = null, recuperando = false;
+  function entrar(){
+    if(!sessaoAtual) return;
+    const novo = sessaoAtual.user.id;
+    $('contaEmail').textContent = 'Conectado como ' + (sessaoAtual.user.email||'');
+    telas('app');
+    if(uid === novo) return;
+    uid = novo;
+    cfg = Object.assign({}, CFG_DEF); entries = []; editId = null;
+    loadCache(); fillCfgInputs(); render();
+    carregarConta();
+  }
+  function sair(){
+    uid = null; cfg = Object.assign({}, CFG_DEF); entries = [];
+    fillCfgInputs(); render(); setSync('');
+    $('cardImport').hidden = true; $('lSenha').value = '';
+    setModo('entrar'); telas('login');
+  }
+  function initAuth(){
+    if(!sb){ telas('login'); $('lMsg').textContent = 'Não foi possível carregar o login. Verifique a internet e recarregue a página.'; $('lBtn').disabled = true; return; }
+    sb.auth.onAuthStateChange((evento, sessao)=>{
+      sessaoAtual = sessao;
+      if(evento === 'PASSWORD_RECOVERY'){ recuperando = true; setTimeout(()=>telas('nova'),0); return; }
+      if(recuperando && sessao) return;
+      setTimeout(()=>{ sessao ? entrar() : sair(); }, 0);
+    });
+  }
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && uid && !editId) carregarConta(); });
 
   // ---------- feriados ----------
   function pascoa(y){
@@ -531,8 +662,7 @@
   let downloads = null;
   // Fora do Claude (site próprio): download nativo pelo navegador
   const nativeSave = ({filename, data}) => { const url = URL.createObjectURL(new Blob([data], {type:'text/csv;charset=utf-8'})); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 2000); return Promise.resolve(); };
-  if(!(window.claude && window.claude.use)){ downloads = {save: nativeSave}; $('btnBaixar').hidden = false; }
-  else (async()=>{ try{ downloads = await window.claude.use('downloads'); }catch(e){} if(downloads) $('btnBaixar').hidden = false; })();
+  downloads = {save: nativeSave}; $('btnBaixar').hidden = false;
   $('btnBaixar').addEventListener('click', async ()=>{
     const m = $('relMes').value;
     try{
@@ -643,7 +773,8 @@
       const ext = Array.isArray(c.extras) ? c.extras.filter(h=>h && /^\d{4}-\d{2}-\d{2}$/.test(h.data)) : [];
       if((entries.length - n) === 0 && !cfg.v100 && !cfg.pessoas.length) cfg = Object.assign({}, CFG_DEF, c, {pessoas:pes, extras:ext});
       else { pes.forEach(p=>{ if(!cfg.pessoas.some(q=>q.id===p.id)) cfg.pessoas.push(p); }); ext.forEach(h=>{ if(!cfg.extras.some(x=>x.data===h.data)) cfg.extras.push(h); }); }
-      saveLocal(); fillCfgInputs(); render();
+      saveLocal(); fillCfgInputs(); render(); saveCfg();
+      if(n){ const rows = novos.filter(e=>!ids.has(e.id)).map(e=>({user_id:uid, id:e.id, ini:e.ini, fim:e.fim, pessoa:e.pessoa||''})).filter(r=>r.fim>r.ini); const { error } = await sb.from('lancamentos').upsert(rows); if(error) dbErr(error); }
       $('bkMsg').textContent = n + ' lançamento(s) importado(s).';
     }catch(e){ $('bkMsg').textContent = 'Arquivo de backup inválido.'; }
     $('fBackup').value = '';
@@ -660,10 +791,10 @@
   const _edit = $('lista'); _edit.addEventListener('click', ev=>{ if(ev.target.dataset.ed) showTab('lancar'); });
 
   // ---------- início ----------
-  loadLocal();
   fillCfgInputs();
   render();
-  connect();
+  setModo('entrar');
+  initAuth();
 })();
 </script>
 </body>

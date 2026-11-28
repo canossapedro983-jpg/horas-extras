@@ -6,8 +6,12 @@ Site para calcular horas extras 50% e 100%, com relatório mensal por pessoa.
 - Fora da jornada: 50%. Sábado, domingo e feriados: 100% (configurável).
 - Lançamentos com data/hora de início e fim, inclusive viagens de vários dias.
 - Relatório mensal por pessoa, com download em planilha (CSV para Excel).
-- Os dados ficam salvos no navegador. Use **Backup** em "Valores e regras" para passar para outro aparelho.
+- Login por e-mail e senha (Supabase). Cada usuário vê só os próprios dados (Row Level Security).
 
 ## Publicar no GitHub Pages
 
 Settings → Pages → Source: **Deploy from a branch** → Branch: **main** / **(root)** → Save.
+
+## Supabase
+
+Depois de publicar, em Authentication → URL Configuration coloque a URL do site em **Site URL** e em **Redirect URLs**, para os links de confirmação e de nova senha voltarem para o site.
