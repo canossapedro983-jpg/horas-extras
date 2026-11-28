@@ -92,6 +92,34 @@
   .who{font-size:12px;font-weight:600;color:var(--accent)}
   .hideQ .colQ{display:none}
   @media (max-width:420px){ .kpis{grid-template-columns:1fr 1fr} .kpi.tot{grid-column:1/-1} }
+  /* painel */
+  .filtros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px}
+  .big3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+  .bk{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);border-top:4px solid var(--accent)}
+  .bk.b100{border-top-color:var(--full)} .bk.b50{border-top-color:var(--half)}
+  .bk .k{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .bk .h{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:4px}
+  .bk .h small{font-size:14px;font-weight:600;color:var(--muted);margin-left:2px}
+  .bk .r{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+  .bk .p{font-size:12px;color:var(--muted);margin-top:4px}
+  .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .mini div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .mini span{display:block;font-size:12px;color:var(--muted)} .mini b{font-variant-numeric:tabular-nums}
+  .leg{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:0 0 6px;align-items:center;flex-wrap:wrap}
+  .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .seg2{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:auto}
+  .seg2 button{border:none;border-radius:0;padding:5px 12px;font-size:13px;background:none;color:var(--muted)}
+  .seg2 button.on{background:var(--accent);color:#fff}
+  .scrollx{overflow-x:auto}
+  .prow{padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+  .prow:first-child{border-top:none}
+  .prow:hover,.prow:focus-visible{background:var(--bg)}
+  .prow .t{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+  .sbar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--line);margin-top:6px}
+  .sbar i{display:block;height:100%}
+  .cmp td.up{color:var(--ok)} .cmp td.dn{color:var(--danger)}
+  @media (max-width:560px){ .big3{grid-template-columns:1fr} .bk{display:grid;grid-template-columns:1fr auto;align-items:end} .bk .k,.bk .p{grid-column:1/-1} .bk .r{text-align:right} }
+  @media (max-width:420px){ .filtros{grid-template-columns:1fr 1fr} .filtros label:last-child{grid-column:1/-1} .mini{grid-template-columns:1fr 1fr} .mini div:last-child{grid-column:1/-1} .cmp th,.cmp td{font-size:12px;padding:6px 3px} }
 </style>
 </head>
 <body>
@@ -147,6 +175,7 @@
   </div>
   <div class="tabs" role="tablist">
     <button type="button" class="tab on" data-tab="lancar" role="tab">Lançar</button>
+    <button type="button" class="tab" data-tab="painel" role="tab">Painel</button>
     <button type="button" class="tab" data-tab="rel" role="tab">Relatório</button>
     <button type="button" class="tab" data-tab="config" role="tab">Valores e regras</button>
   </div>
@@ -181,6 +210,52 @@
     </div>
 
     <div class="card"><div id="lista"></div></div>
+  </div>
+
+  <!-- ================= PAINEL ================= -->
+  <div id="pane-painel" hidden>
+    <div class="card">
+      <div class="total"><div class="h2" style="margin:0">Painel</div><button type="button" class="x" id="pLimpar">Limpar filtros</button></div>
+      <div class="filtros">
+        <label>De (mês)<select id="pDe"></select></label>
+        <label>Até (mês)<select id="pAte"></select></label>
+        <label>Pessoa<select id="pPes"></select></label>
+      </div>
+      <div class="muted" id="pDesc"></div>
+      <div class="big3">
+        <div class="bk b100"><div class="k">Só 100%</div><div class="h c-full" id="p100h">0:00</div><div class="r" id="p100v">R$ 0,00</div><div class="p" id="p100p"></div></div>
+        <div class="bk b50"><div class="k">Só 50%</div><div class="h c-half" id="p50h">0:00</div><div class="r" id="p50v">R$ 0,00</div><div class="p" id="p50p"></div></div>
+        <div class="bk"><div class="k">Total (100% + 50%)</div><div class="h" id="pTh" style="color:var(--accent)">0:00</div><div class="r" id="pTv">R$ 0,00</div><div class="p" id="pTp"></div></div>
+      </div>
+      <div class="mini">
+        <div><span>Lançamentos</span><b id="pN">0</b></div>
+        <div><span>Média por mês</span><b id="pMed">R$ 0,00</b></div>
+        <div><span>Mês com mais horas</span><b id="pTop">–</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="leg"><b style="color:var(--ink);font-size:15px">Evolução mensal</b>
+        <span class="seg2" role="group" aria-label="Mostrar em"><button type="button" class="on" data-pm="h">Horas</button><button type="button" data-pm="v">R$</button></span></div>
+      <div class="leg"><span><i style="background:var(--full)"></i>100%</span><span><i style="background:var(--half)"></i>50%</span><span><i style="background:var(--accent)"></i>Total</span></div>
+      <div class="scrollx" id="pChart"></div>
+    </div>
+
+    <div class="card">
+      <div class="h2">Por pessoa</div>
+      <div class="muted" style="margin:-4px 0 6px">Toque numa pessoa para filtrar o painel.</div>
+      <div id="pPessoas"></div>
+    </div>
+
+    <div class="card">
+      <div class="h2" id="pCmpT">Comparação com o mês anterior</div>
+      <div class="tw"><table class="cmp"><thead><tr><th></th><th class="n" id="pCmpA">Anterior</th><th class="n" id="pCmpB">Mês</th><th class="n">Diferença</th></tr></thead><tbody id="pCmp"></tbody></table></div>
+    </div>
+
+    <div class="card">
+      <div class="h2">Maiores lançamentos</div>
+      <div id="pMaiores"></div>
+    </div>
   </div>
 
   <!-- ================= RELATÓRIO ================= -->
@@ -642,6 +717,7 @@
     $('t50').textContent  = '50%: '  + fmtH(T.m50)  + 'h';
     $('avisoValor').hidden = !!(parseFloat(cfg.v100)||parseFloat(cfg.v50));
     renderRel(ms);
+    if(!$('pane-painel').hidden) renderPainel();
     renderHol();
     renderPes();
   }
@@ -663,6 +739,92 @@
       : '<tr><td colspan="5" class="empty">Nada lançado ainda.</td></tr>';
     renderPesTable();
   }
+  // ---------- painel ----------
+  let pModo = 'h';
+  const fmtHh = min => fmtH(Math.round(min)) + 'h';
+  const mesCurto = m => { const n = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']; return n[+m.slice(5,7)-1] + '/' + m.slice(2,4); };
+  const pct = (a,b) => b ? Math.round(a/b*100) + '%' : '–';
+  function renderPainel(){
+    const ms = meses().slice().reverse(); // crescente
+    const opts = ms.length ? ms : [curMonth()];
+    [['pDe',''],['pAte','']].forEach(([id])=>{
+      const sel = $(id), cur = sel.value;
+      sel.innerHTML = '<option value="">' + (id==='pDe' ? 'Desde o início' : 'Até hoje') + '</option>' + opts.map(m=>`<option value="${m}">${mesNome(m)}</option>`).join('');
+      sel.value = opts.includes(cur) ? cur : '';
+    });
+    fillPessoaSelect($('pPes'), true);
+    $('pPes').parentElement.hidden = !(cfg.pessoas.length || entries.some(e=>e.pessoa));
+    const de = $('pDe').value, ate = $('pAte').value, pid = $('pPes').value;
+    const L = filtraP(entries.filter(e=>{ const m = e.ini.slice(0,7); return (!de || m>=de) && (!ate || m<=ate); }), pid);
+    const R = resumo(L);
+    const mT = R.m100 + R.m50;
+    $('pDesc').textContent = (de||ate ? (de?mesNome(de):'início') + ' até ' + (ate?mesNome(ate):'hoje') : 'Todo o período') + (pid!=='' ? ' · ' + (pid==='-'?'Sem nome':nomeDe(pid)) : ' · todas as pessoas');
+    $('p100h').innerHTML = fmtH(R.m100) + '<small>h</small>'; $('p100v').textContent = brl(R.val100); $('p100p').textContent = pct(R.m100, mT) + ' das horas · ' + pct(R.val100, R.total) + ' do valor';
+    $('p50h').innerHTML  = fmtH(R.m50)  + '<small>h</small>'; $('p50v').textContent  = brl(R.val50);  $('p50p').textContent  = pct(R.m50, mT)  + ' das horas · ' + pct(R.val50, R.total)  + ' do valor';
+    $('pTh').innerHTML   = fmtH(mT)     + '<small>h</small>'; $('pTv').textContent   = brl(R.total);  $('pTp').textContent   = R.n + (R.n===1?' lançamento':' lançamentos');
+    // por mês
+    const M = {}; R.rows.forEach(([e,r])=>{ const m = e.ini.slice(0,7); const x = M[m] = M[m] || {m100:0,m50:0,v100:0,v50:0,n:0}; x.m100+=r.m100; x.m50+=r.m50; x.v100+=r.val100; x.v50+=r.val50; x.n++; });
+    const mk = Object.keys(M).sort();
+    $('pN').textContent = R.n;
+    $('pMed').textContent = brl(mk.length ? R.total/mk.length : 0);
+    const topM = mk.slice().sort((a,b)=>(M[b].m100+M[b].m50)-(M[a].m100+M[a].m50))[0];
+    $('pTop').textContent = topM ? mesCurto(topM) + ' · ' + fmtHh(M[topM].m100+M[topM].m50) : '–';
+    // gráfico
+    if(!mk.length) $('pChart').innerHTML = '<div class="empty">Sem lançamentos neste filtro.</div>';
+    else {
+      const val = (x,k) => pModo==='h' ? (k==='a'?x.m100:k==='b'?x.m50:x.m100+x.m50) : (k==='a'?x.v100:k==='b'?x.v50:x.v100+x.v50);
+      const lab = v => pModo==='h' ? fmtH(Math.round(v)) : (v>=1000 ? 'R$' + (v/1000).toFixed(1).replace('.',',') + 'k' : 'R$' + Math.round(v));
+      const GW = 84, W = Math.max(320, mk.length*GW + 20), H = 220, top = 22, base = H - 26, mx = Math.max(1, ...mk.map(m=>val(M[m],'t')));
+      let g = `<line x1="10" x2="${W-10}" y1="${base}" y2="${base}" stroke="var(--line)"/>`;
+      mk.forEach((m,i)=>{
+        const x0 = 14 + i*GW, bw = 20;
+        [['a','var(--full)'],['b','var(--half)'],['t','var(--accent)']].forEach(([k,c],j)=>{
+          const v = val(M[m],k), h = Math.max(v?2:0, (base-top)*v/mx), x = x0 + j*(bw+3), y = base - h;
+          const tip = `${mesNome(m)} · ${k==='a'?'100%':k==='b'?'50%':'Total'}: ${pModo==='h'?fmtH(Math.round(v))+'h':brl(v)}`;
+          g += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${c}"><title>${tip}</title></rect>`;
+          if(v) g += `<text x="${x+bw/2}" y="${y-4}" font-size="9" text-anchor="middle" fill="var(--muted)">${lab(v)}</text>`;
+        });
+        g += `<text x="${x0 + (bw*3+6)/2}" y="${H-8}" font-size="11" text-anchor="middle" fill="var(--ink)">${mesCurto(m)}</text>`;
+      });
+      $('pChart').innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Horas por mês">${g}</svg>`;
+    }
+    // por pessoa (sempre todas, no período)
+    const LP = entries.filter(e=>{ const m = e.ini.slice(0,7); return (!de || m>=de) && (!ate || m<=ate); });
+    const P = {}; LP.forEach(e=>{ const id = e.pessoa||'-'; const r = calc(e); const x = P[id] = P[id] || {m100:0,m50:0,v:0,n:0}; x.m100+=r.m100; x.m50+=r.m50; x.v+=r.total; x.n++; });
+    const pk = Object.keys(P).sort((a,b)=>P[b].v-P[a].v || (P[b].m100+P[b].m50)-(P[a].m100+P[a].m50));
+    const mxP = Math.max(1, ...pk.map(id=>P[id].m100+P[id].m50));
+    $('pPessoas').innerHTML = pk.length ? pk.map(id=>{ const x = P[id], t = x.m100+x.m50, sel = pid===id;
+      return `<div class="prow" tabindex="0" role="button" data-pf="${esc(id)}" ${sel?'style="background:var(--bg)"':''}>
+        <div class="t"><span>${sel?'▸ ':''}<b>${esc(id==='-'?'Sem nome':nomeDe(id))}</b> <span class="muted">· ${x.n} lanç.</span></span><b>${brl(x.v)}</b></div>
+        <div class="t muted" style="font-size:12px"><span><span class="c-full">${fmtH(x.m100)}h a 100%</span> · <span class="c-half">${fmtH(x.m50)}h a 50%</span></span><span>${fmtH(t)}h no total</span></div>
+        <div class="sbar" style="width:${Math.max(4, t/mxP*100)}%"><i style="width:${t?x.m100/t*100:0}%;background:var(--full)"></i><i style="width:${t?x.m50/t*100:0}%;background:var(--half)"></i></div></div>`; }).join('')
+      : '<div class="empty">Sem lançamentos neste período.</div>';
+    // comparação
+    const ult = mk[mk.length-1];
+    if(!ult){ $('pCmpT').textContent = 'Comparação com o mês anterior'; $('pCmp').innerHTML = '<tr><td colspan="4" class="empty">Sem dados.</td></tr>'; }
+    else {
+      const ant = (()=>{ const d = new Date(+ult.slice(0,4), +ult.slice(5,7)-2, 1); return d.getFullYear()+'-'+pad(d.getMonth()+1); })();
+      const A = resumo(filtraP(doMes(ant), pid)), B = resumo(filtraP(doMes(ult), pid));
+      $('pCmpT').textContent = 'Comparação: ' + mesNome(ult) + ' × ' + mesNome(ant);
+      $('pCmpA').textContent = mesCurto(ant); $('pCmpB').textContent = mesCurto(ult);
+      const linha = (nome, cls, a, b, f) => { const d = b-a; return `<tr><td class="${cls}">${nome}</td><td class="n">${f(a)}</td><td class="n">${f(b)}</td><td class="n ${d>0?'up':d<0?'dn':''}">${d>0?'+':d<0?'−':''}${f(Math.abs(d))}</td></tr>`; };
+      const H_ = v => fmtH(Math.round(v)) + 'h';
+      $('pCmp').innerHTML =
+        linha('Horas 100%','c-full',A.m100,B.m100,H_) + linha('Horas 50%','c-half',A.m50,B.m50,H_) + linha('Horas total','',A.m100+A.m50,B.m100+B.m50,H_) +
+        linha('Valor 100%','c-full',A.val100,B.val100,brl) + linha('Valor 50%','c-half',A.val50,B.val50,brl) + linha('<b>Valor total</b>','',A.total,B.total,brl);
+    }
+    // maiores
+    const top5 = R.rows.slice().sort((a,b)=>b[1].total-a[1].total || (b[1].m100+b[1].m50)-(a[1].m100+a[1].m50)).slice(0,5);
+    $('pMaiores').innerHTML = top5.length ? top5.map(([e,r])=>`<div class="item"><div>${(e.pessoa||cfg.pessoas.length)?`<div class="who">${esc(nomeDe(e.pessoa))}</div>`:''}<div class="when">${fmtDT(e.ini)} → ${fmtDT(e.fim)}</div>
+        <div class="hrs"><span class="c-full">${fmtH(r.m100)}</span> a 100% · <span class="c-half">${fmtH(r.m50)}</span> a 50%</div></div><div class="val">${brl(r.total)}</div></div>`).join('')
+      : '<div class="empty">Sem lançamentos neste filtro.</div>';
+  }
+  ['pDe','pAte','pPes'].forEach(id=>$(id).addEventListener('change', renderPainel));
+  $('pLimpar').addEventListener('click', ()=>{ $('pDe').value=''; $('pAte').value=''; $('pPes').value=''; renderPainel(); });
+  document.querySelectorAll('[data-pm]').forEach(b=>b.addEventListener('click', ()=>{ pModo = b.dataset.pm; document.querySelectorAll('[data-pm]').forEach(x=>x.classList.toggle('on', x===b)); renderPainel(); }));
+  $('pPessoas').addEventListener('click', ev=>{ const r = ev.target.closest('[data-pf]'); if(!r) return; $('pPes').value = $('pPes').value===r.dataset.pf ? '' : r.dataset.pf; renderPainel(); });
+  $('pPessoas').addEventListener('keydown', ev=>{ if((ev.key==='Enter'||ev.key===' ') && ev.target.dataset.pf!==undefined){ ev.preventDefault(); ev.target.click(); } });
+
   function renderPesTable(){
     const m = $('relMes').value, list = doMes(m);
     const ids = [...new Set(list.map(e=>e.pessoa||'-'))];
@@ -834,7 +996,8 @@
   // ---------- abas ----------
   function showTab(t){
     document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.tab===t));
-    ['lancar','rel','config'].forEach(p=>$('pane-'+p).hidden = p!==t);
+    ['lancar','painel','rel','config'].forEach(p=>$('pane-'+p).hidden = p!==t);
+    if(t==='painel') renderPainel();
     if(t==='rel'){ $('relMes').value = $('filtro').value; renderRel(meses()); }
     window.scrollTo(0,0);
   }
