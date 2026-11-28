@@ -64,7 +64,19 @@ public class MainActivity extends Activity {
       }
     });
     setContentView(web);
-    if (temInternet()) abrirOnline(); else abrirOffline();
+    if (!tratarRetornoLogin(getIntent())) { if (temInternet()) abrirOnline(); else abrirOffline(); }
+  }
+
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); tratarRetornoLogin(i); }
+
+  // volta do login com Google: br.horasextras.app://login#access_token=...
+  private boolean tratarRetornoLogin(Intent i) {
+    Uri d = i == null ? null : i.getData();
+    if (d == null || !"br.horasextras.app".equals(d.getScheme())) return false;
+    String frag = d.getEncodedFragment(), q = d.getEncodedQuery();
+    String url = URL_ONLINE + (q != null ? "?" + q : "") + (frag != null ? "#" + frag : "");
+    offline = false; web.loadUrl(url);
+    return true;
   }
 
   private boolean temInternet() {
@@ -90,6 +102,9 @@ public class MainActivity extends Activity {
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
   class Ponte {
+    @JavascriptInterface public void abrirExterno(String url) {
+      runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { } });
+    }
     @JavascriptInterface public void tentarDeNovo() { runOnUiThread(() -> { if (temInternet()) abrirOnline(); else Toast.makeText(MainActivity.this, "Ainda sem internet", Toast.LENGTH_SHORT).show(); }); }
 
     @JavascriptInterface public boolean salvar(String nome, String texto) {
