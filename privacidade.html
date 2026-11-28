@@ -4,39 +4,86 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Política de Privacidade – Horas Extras</title>
+<meta name="description" content="Como o Horas Extras trata seus dados pessoais, de acordo com a LGPD.">
 <style>
-  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:720px;margin:0 auto;padding:24px 18px 48px;line-height:1.6;color:#1f2937}
-  h1{font-size:1.6rem;margin-bottom:.2em} h2{font-size:1.15rem;margin-top:1.6em}
-  .muted{color:#6b7280;font-size:.9rem} a{color:#2563eb}
+  :root{--ink:#1f2937;--muted:#4b5563;--bg:#fff;--link:#1d4ed8;--line:#e5e7eb}
+  @media (prefers-color-scheme: dark){:root{--ink:#e7eaee;--muted:#b6bfca;--bg:#14171c;--link:#8cc4ff;--line:#2d333b}}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:720px;margin:0 auto;padding:24px 18px 48px;line-height:1.6;color:var(--ink);background:var(--bg)}
+  h1{font-size:1.6rem;margin-bottom:.2em} h2{font-size:1.15rem;margin-top:1.8em}
+  .muted{color:var(--muted);font-size:.92rem} a{color:var(--link)}
+  a:focus-visible{outline:3px solid var(--link);outline-offset:2px;border-radius:3px}
+  table{border-collapse:collapse;width:100%;font-size:.95rem} th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+  nav{margin-bottom:18px}
 </style>
 </head>
 <body>
+<nav><a href="./">← Voltar para o Horas Extras</a></nav>
+<main>
 <h1>Política de Privacidade</h1>
-<p class="muted">Horas Extras · atualizada em 28/11/2026</p>
+<p class="muted">Horas Extras · versão de 28/11/2026</p>
 
-<p>O Horas Extras é uma calculadora de horas extras. Esta página explica quais dados ele guarda e como eles são usados.</p>
+<p>Esta política explica quais dados pessoais o Horas Extras (site e app para Android) trata, para quê, com quem eles são compartilhados e como você exerce seus direitos. Ela segue a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).</p>
 
-<h2>Dados coletados</h2>
+<h2>1. Quem é o responsável (controlador)</h2>
+<p>Pedro Henrique Canossa Angonese, pessoa física, responsável pelo Horas Extras.<br>
+Contato para qualquer assunto de privacidade (canal do encarregado): <a href="mailto:canossapedro983@gmail.com">canossapedro983@gmail.com</a></p>
+
+<h2>2. Quais dados são tratados</h2>
+<table>
+  <tr><th scope="col">Dado</th><th scope="col">Para quê</th><th scope="col">Base legal (LGPD)</th></tr>
+  <tr><td>Nome, sobrenome e e-mail</td><td>Criar e identificar sua conta, mostrar quem fez cada lançamento dentro do grupo</td><td>Execução do serviço que você pediu (art. 7º, V)</td></tr>
+  <tr><td>Senha</td><td>Entrar na conta. Fica guardada criptografada pelo Supabase; ninguém consegue lê-la</td><td>Execução do serviço (art. 7º, V)</td></tr>
+  <tr><td>Dados do Google (nome e e-mail), se entrar com Google</td><td>Entrar sem criar senha. O app não acessa Gmail, Drive, contatos ou outros dados da conta Google</td><td>Execução do serviço (art. 7º, V)</td></tr>
+  <tr><td>Lançamentos de horas (início, fim, motorista), valores por hora, regras e feriados</td><td>Calcular as horas extras e montar painel e relatórios</td><td>Execução do serviço (art. 7º, V)</td></tr>
+  <tr><td>Nomes de motoristas cadastrados</td><td>Identificar quem fez as horas</td><td>Execução do serviço (art. 7º, V). Quem cadastra deve ter autorização dessas pessoas</td></tr>
+  <tr><td>Endereço IP e dados técnicos de acesso</td><td>Funcionamento, segurança e prevenção de abuso, registrados automaticamente pelos provedores abaixo</td><td>Legítimo interesse (art. 7º, IX)</td></tr>
+</table>
+<p>Não coletamos CPF, telefone, endereço, localização, fotos nem dados sensíveis. Não pedimos nada além do necessário para o app funcionar.</p>
+
+<h2>3. Quem vê os seus dados dentro do app</h2>
 <ul>
-  <li><strong>Conta:</strong> seu e-mail e, se você entrar com Google, seu nome e foto de perfil fornecidos pelo Google. Servem só para identificar sua conta.</li>
-  <li><strong>Dados que você digita:</strong> lançamentos de horas (data e hora de início e fim), nomes das pessoas cadastradas, valores por hora e regras de cálculo.</li>
+  <li>Seus valores, regras e feriados só você vê.</li>
+  <li>Se você faz parte de um grupo de motoristas, as outras pessoas desse grupo veem os lançamentos dos motoristas do grupo e o nome de quem lançou.</li>
+  <li>O administrador vê o nome e o e-mail dos usuários cadastrados para poder organizar os grupos e as permissões.</li>
 </ul>
 
-<h2>Como os dados são usados</h2>
-<p>Os dados servem apenas para calcular as horas extras e montar os relatórios dentro do app. Eles não são vendidos, compartilhados com terceiros nem usados para publicidade.</p>
+<h2>4. Com quem os dados são compartilhados</h2>
+<p>Os dados não são vendidos nem usados para publicidade. Eles passam apenas pelos serviços necessários para o app funcionar (operadores):</p>
+<ul>
+  <li><strong>Supabase</strong>: banco de dados e login. Os servidores podem ficar fora do Brasil, e por isso há transferência internacional de dados, feita com as garantias contratuais do provedor (LGPD, art. 33).</li>
+  <li><strong>Google</strong>: só se você escolher entrar com Google.</li>
+  <li><strong>GitHub Pages</strong>: hospedagem do site.</li>
+  <li><strong>jsDelivr</strong>: entrega da biblioteca de código usada para conectar ao banco.</li>
+</ul>
+<p>Esses provedores podem registrar seu IP ao carregar o site, conforme as políticas de privacidade de cada um. Os dados também podem ser fornecidos a autoridades quando a lei exigir.</p>
 
-<h2>Onde ficam guardados</h2>
-<p>Os dados ficam no Supabase (banco de dados em nuvem). Cada conta só consegue ver os próprios dados; nenhum usuário vê os dados de outro.</p>
+<h2>5. Cookies e armazenamento no aparelho</h2>
+<p>O Horas Extras <strong>não usa cookies de rastreamento, Google Analytics, pixels de anúncio nem qualquer ferramenta de análise</strong>. Ele guarda no seu navegador ou no app apenas o necessário para funcionar: a sessão de login (para você não precisar entrar toda vez), uma cópia dos seus dados para abrir mais rápido e o último motorista escolhido. Esse armazenamento é essencial, por isso não pede consentimento, e é apagado ao sair da conta ou limpar os dados do navegador.</p>
 
-<h2>Login com Google</h2>
-<p>Ao entrar com Google, o app recebe apenas seu nome, e-mail e foto de perfil. Ele não acessa seu Gmail, Drive, contatos ou qualquer outro dado da sua conta Google.</p>
+<h2>6. Por quanto tempo os dados ficam guardados</h2>
+<p>Enquanto sua conta existir. Quando você exclui a conta, seu perfil, suas configurações, seus lançamentos e seus acessos a grupos são apagados na hora. Cópias de segurança automáticas do provedor podem levar alguns dias para serem sobrescritas.</p>
 
-<h2>Apagar seus dados</h2>
-<p>Você pode apagar seus lançamentos dentro do app a qualquer momento. Para excluir a conta inteira e todos os dados, envie um e-mail para <a href="mailto:canossapedro983@gmail.com">canossapedro983@gmail.com</a>.</p>
+<h2>7. Seus direitos</h2>
+<p>Pela LGPD (art. 18), você pode a qualquer momento:</p>
+<ul>
+  <li><strong>Acessar e levar seus dados</strong>: em <em>Valores e regras → Backup → Baixar backup</em>.</li>
+  <li><strong>Corrigir</strong>: edite seus lançamentos e configurações no próprio app. Para mudar nome ou e-mail, escreva para o contato acima.</li>
+  <li><strong>Excluir a conta e todos os dados</strong>: em <em>Valores e regras → Conta → Excluir minha conta</em>, ou pelo e-mail acima.</li>
+  <li>Saber com quem os dados são compartilhados (item 4), pedir informações sobre o tratamento e se opor a ele.</li>
+  <li>Reclamar à Autoridade Nacional de Proteção de Dados (ANPD), em <a href="https://www.gov.br/anpd">gov.br/anpd</a>.</li>
+</ul>
+<p>Pedidos por e-mail são respondidos em até 15 dias.</p>
 
-<h2>Contato</h2>
-<p><a href="mailto:canossapedro983@gmail.com">canossapedro983@gmail.com</a></p>
+<h2>8. Segurança</h2>
+<p>A conexão é sempre criptografada (HTTPS). O banco tem regras de acesso que impedem um usuário de ler os dados de outro fora do que foi descrito no item 3. Nenhum sistema é 100% seguro: se houver um incidente que possa trazer risco a você, você e a ANPD serão avisados.</p>
 
-<p><a href="./">← Voltar para o Horas Extras</a></p>
+<h2>9. Menores de idade</h2>
+<p>O Horas Extras é uma ferramenta de trabalho, voltada para maiores de 18 anos.</p>
+
+<h2>10. Mudanças nesta política</h2>
+<p>Se esta política mudar, a data no topo será atualizada. Mudanças importantes serão avisadas dentro do app.</p>
+
+<p>Veja também os <a href="termos.html">Termos de Uso</a>.</p>
+</main>
 </body>
 </html>

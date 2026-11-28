@@ -6,7 +6,8 @@ Site para calcular horas extras 50% e 100%, com relatório mensal por pessoa.
 - Fora da jornada: 50%. Sábado, domingo e feriados: 100% (configurável).
 - Lançamentos com data/hora de início e fim, inclusive viagens de vários dias.
 - Relatório mensal por pessoa, com download em planilha (CSV para Excel).
-- Login por e-mail e senha (Supabase). Cada usuário vê só os próprios dados (Row Level Security).
+- Login por e-mail/senha ou Google (Supabase). Grupos de motoristas com permissões por usuário, garantidas no banco (Row Level Security).
+- Política de Privacidade (`privacidade.html`), Termos de Uso (`termos.html`) e exclusão de conta pelo próprio app.
 
 ## Publicar no GitHub Pages
 
