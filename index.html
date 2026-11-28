@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de Horas Extras</title>
+<meta name="description" content="Calcule horas extras 50% e 100%, com relatório mensal por pessoa.">
+<meta name="theme-color" content="#1f6feb">
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1d232b; --muted:#66707c; --line:#e3e6ea;
+    --accent:#1f6feb; --full:#c2410c; --half:#0f766e; --danger:#b42318; --ok:#15803d;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#14171c; --card:#1c2128; --ink:#e7eaee; --muted:#9aa4b0; --line:#2d333b;
+      --accent:#58a6ff; --full:#fb923c; --half:#2dd4bf; --danger:#f97066; --ok:#4ade80; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4}
+  .wrap{max-width:680px;margin:0 auto;padding:18px 14px 50px}
+  .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
+  h1{font-size:20px;margin:0}
+  #sync{font-size:12px;color:var(--muted)}
+  #sync.ok{color:var(--ok)} #sync.bad{color:var(--danger)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+  input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-width:0;width:100%}
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:9px 14px;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.wide{width:100%;margin-top:10px;padding:11px}
+  button.x{border:none;background:none;color:var(--muted);padding:4px 8px;font-size:13px}
+  button.x.danger{color:var(--danger)}
+  button:disabled{opacity:.6;cursor:default}
+  .msg{font-size:13px;color:var(--danger);margin-top:6px}
+  .msg:empty{display:none}
+  .total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .big{font-size:28px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+  .split{display:flex;gap:16px;font-size:14px;margin-top:6px;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+  .c-full{color:var(--full);font-weight:600} .c-half{color:var(--half);font-weight:600}
+  .muted{color:var(--muted);font-size:13px}
+  .item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+  .item:first-child{border-top:none}
+  .item .when{font-size:14px}
+  .item .hrs{font-size:13px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .item .val{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .empty{color:var(--muted);text-align:center;padding:16px 4px;font-size:14px}
+  .hol{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .hol span{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--muted)}
+  .hol span.mine{color:var(--ink);padding-right:2px}
+  .rowx{display:flex;gap:8px;align-items:end;margin-top:10px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  label.chk{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:14px;border:1px solid var(--line);border-radius:99px;padding:6px 12px;cursor:pointer}
+  label.chk input{width:auto;margin:0}
+  .tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:12px}
+  .tab{flex:1;border:none;background:none;color:var(--muted);font-weight:600;padding:9px 4px;font-size:14px}
+  .tab.on{background:var(--accent);color:#fff}
+  .linkb{border:none;background:none;color:var(--accent);padding:0;font-weight:600;text-decoration:underline}
+  .h2{font-weight:600;margin-bottom:8px}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .kpi{border:1px solid var(--line);border-radius:10px;padding:10px}
+  .kpi .k{font-size:12px;color:var(--muted)}
+  .kpi .v{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+  .kpi .s{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+  th,td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  th{font-size:12px;color:var(--muted);font-weight:600}
+  td.n,th.n{text-align:right}
+  tfoot td{font-weight:700;border-bottom:none}
+  tr.click{cursor:pointer} tr.click:hover td{background:var(--bg)}
+  .tw{overflow-x:auto}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  textarea{width:100%;font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink);margin-top:8px}
+  .pes{display:grid;grid-template-columns:1fr 92px 92px auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+  .pes:first-child{border-top:none}
+  .pes input{padding:7px 8px;font-size:14px}
+  .pes .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pesH{font-size:11px;color:var(--muted);border:none;padding-bottom:0}
+  .who{font-size:12px;font-weight:600;color:var(--accent)}
+  .hideQ .colQ{display:none}
+  @media (max-width:420px){ .kpis{grid-template-columns:1fr 1fr} .kpi.tot{grid-column:1/-1} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Horas Extras</h1><span id="sync">conectando…</span></div>
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab on" data-tab="lancar" role="tab">Lançar</button>
+    <button type="button" class="tab" data-tab="rel" role="tab">Relatório</button>
+    <button type="button" class="tab" data-tab="config" role="tab">Valores e regras</button>
+  </div>
+
+  <!-- ================= LANÇAR ================= -->
+  <div id="pane-lancar">
+    <div class="card" id="avisoValor" hidden>Defina o valor da hora em <button type="button" class="linkb" data-tab="config">Valores e regras</button> para ver os valores em R$.</div>
+
+    <div class="card">
+      <form id="form" autocomplete="off">
+        <label style="margin-bottom:10px">Quem fez<select id="fPessoa"></select></label>
+        <div class="muted" id="semPessoas" hidden style="margin:-4px 0 10px">Nenhuma pessoa cadastrada. <button type="button" class="linkb" data-tab="config">Cadastrar pessoas</button></div>
+        <div class="two">
+          <label>Início<input type="datetime-local" id="fIni" required></label>
+          <label>Fim<input type="datetime-local" id="fFim" required></label>
+        </div>
+        <div class="msg" id="msg"></div>
+        <button class="primary wide" type="submit" id="btnSalvar">Adicionar</button>
+        <button type="button" class="x" id="btnCancelar" hidden style="width:100%;margin-top:4px">Cancelar edição</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="total">
+        <div><div class="muted">Extras do mês</div><div class="big" id="tVal">R$ 0,00</div></div>
+        <div style="display:flex;gap:6px"><select id="filtroP" aria-label="Pessoa" style="width:auto"></select><select id="filtro" aria-label="Mês" style="width:auto"></select></div>
+      </div>
+      <div class="split">
+        <span class="c-full" id="t100">100%: 0:00</span>
+        <span class="c-half" id="t50">50%: 0:00</span>
+      </div>
+    </div>
+
+    <div class="card"><div id="lista"></div></div>
+  </div>
+
+  <!-- ================= RELATÓRIO ================= -->
+  <div id="pane-rel" hidden>
+    <div class="card">
+      <div class="total">
+        <div class="h2" style="margin:0">Relatório mensal</div>
+        <div style="display:flex;gap:6px"><select id="relP" aria-label="Pessoa" style="width:auto"></select><select id="relMes" aria-label="Mês do relatório" style="width:auto"></select></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="k">Horas 100%</div><div class="v c-full" id="r100">0:00</div><div class="s" id="rv100">R$ 0,00</div></div>
+        <div class="kpi"><div class="k">Horas 50%</div><div class="v c-half" id="r50">0:00</div><div class="s" id="rv50">R$ 0,00</div></div>
+        <div class="kpi tot"><div class="k">Total do mês</div><div class="v" id="rTot" style="color:var(--accent)">R$ 0,00</div><div class="s" id="rQtd">0 lançamentos</div></div>
+      </div>
+      <div class="tw" style="margin-top:14px">
+        <table>
+          <thead><tr><th class="colQ">Quem</th><th>Início</th><th>Fim</th><th class="n">100%</th><th class="n">50%</th><th class="n">Valor</th></tr></thead>
+          <tbody id="relRows"></tbody>
+          <tfoot id="relFoot"></tfoot>
+        </table>
+      </div>
+      <div class="btns">
+        <button type="button" class="primary" id="btnBaixar" hidden>Baixar planilha do mês</button>
+        <button type="button" id="btnCopiar">Copiar para Excel</button>
+        <span class="muted" id="relMsg"></span>
+      </div>
+      <textarea id="copiaFallback" rows="5" hidden readonly></textarea>
+      <div class="muted" style="margin-top:8px">Valores calculados com os valores e regras atuais.</div>
+    </div>
+
+    <div class="card" id="cardPorPessoa">
+      <div class="h2">Por pessoa no mês</div>
+      <div class="tw">
+        <table>
+          <thead><tr><th>Pessoa</th><th class="n">Lanç.</th><th class="n">100%</th><th class="n">50%</th><th class="n">Total</th></tr></thead>
+          <tbody id="pesRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="h2">Resumo por mês</div>
+      <div class="tw">
+        <table>
+          <thead><tr><th>Mês</th><th class="n">Lanç.</th><th class="n">100%</th><th class="n">50%</th><th class="n">Total</th></tr></thead>
+          <tbody id="anoRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CONFIG ================= -->
+  <div id="pane-config" hidden>
+    <div class="card">
+      <div class="h2">Pessoas</div>
+      <div class="rowx" style="margin-top:0">
+        <label style="flex:1">Nome<input type="text" id="pNome" placeholder="ex.: João" maxlength="40"></label>
+        <button type="button" id="btnPes">Adicionar</button>
+      </div>
+      <div id="pesList" style="margin-top:10px"></div>
+      <div class="muted" style="margin-top:6px">Se uma pessoa tiver valor de hora diferente, preencha nela. Em branco = usa o valor padrão abaixo.</div>
+    </div>
+
+    <div class="card">
+      <div class="h2">Valor padrão da hora</div>
+      <div class="two">
+        <label>Valor hora 100% (R$)<input type="number" id="v100" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
+        <label>Valor hora 50% (R$)<input type="number" id="v50" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
+      </div>
+      <div class="muted" style="margin-top:6px">O valor 50% se preenche sozinho (¾ do 100%), mas pode alterar.</div>
+    </div>
+
+    <div class="card">
+      <div class="h2">Regras</div>
+      <div class="muted" style="margin-bottom:4px">Jornada normal seg–sex (não conta como extra)</div>
+      <div class="two">
+        <label>Começa<input type="time" id="cIni"></label>
+        <label>Termina<input type="time" id="cFim"></label>
+      </div>
+      <div class="muted" style="margin:14px 0 6px">O que é <b class="c-full">100%</b>:</div>
+      <div class="chips">
+        <label class="chk"><input type="checkbox" id="d6"> Sábado</label>
+        <label class="chk"><input type="checkbox" id="d0"> Domingo</label>
+        <label class="chk"><input type="checkbox" id="dF"> Feriados</label>
+      </div>
+      <div class="muted" style="margin:10px 0 4px">Extras em dia útil neste horário também são 100% (deixe vazio se não tiver):</div>
+      <div class="two">
+        <label>Das<input type="time" id="h100i"></label>
+        <label>Até<input type="time" id="h100f"></label>
+      </div>
+      <div class="muted" style="margin-top:10px">Todo o resto fora da jornada = <b class="c-half">50%</b>.</div>
+    </div>
+
+    <div class="card">
+      <div class="h2">Backup</div>
+      <p class="muted" style="margin:0 0 10px">Os dados ficam salvos neste navegador. Para passar para outro aparelho ou guardar uma cópia, baixe o backup e importe no outro.</p>
+      <div class="btns" style="margin-top:0">
+        <button type="button" id="btnBackup">Baixar backup</button>
+        <label class="chk" style="cursor:pointer">Importar backup<input type="file" id="fBackup" accept=".json,application/json" hidden></label>
+        <span class="muted" id="bkMsg"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="h2">Feriados</div>
+      <p class="muted" style="margin:0">Os nacionais já estão incluídos. Adicione os da sua cidade/estado:</p>
+      <div class="rowx">
+        <label style="flex:1">Data<input type="date" id="hData"></label>
+        <button type="button" id="btnHol">Adicionar</button>
+      </div>
+      <div class="hol" id="holList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const KEY = 'calc-horas-extras-v2', OLD = 'calc-horas-extras-v1';
+  const DIAS = ['dom','seg','ter','qua','qui','sex','sáb'];
+  const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const MESES_L = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const CFG_DEF = { pessoas:[], v100:'', v50:'', v50manual:false, ini:'07:00', fim:'16:48', d6:true, d0:true, dF:true, h100i:'', h100f:'', extras:[] };
+  let cfg = Object.assign({}, CFG_DEF);
+  let entries = [];               // {id, ini, fim}
+  let db = null, cloud = false;   // cloud = banco conectado e carregado
+  let editId = null;
+  let lastPessoa = '';
+  try{ lastPessoa = localStorage.getItem(KEY+'-pessoa')||''; }catch(e){}
+
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2,'0');
+  const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const toMin = t => { const [h,m] = String(t).split(':').map(Number); return h*60+m; };
+  const fmtH = min => Math.floor(min/60)+':'+pad(min%60);
+  const brl = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const num = n => n.toFixed(2).replace('.',',');
+  const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const okDT = s => typeof s==='string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s);
+  const parse = s => { const [d,t] = s.split('T'); const [Y,M,D] = d.split('-').map(Number); const [h,m] = t.split(':').map(Number); return new Date(Y,M-1,D,h,m); };
+  const fmtDT = s => { const d = parse(s); return `${DIAS[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const fmtDTs = s => s.slice(8,10)+'/'+s.slice(5,7)+' '+s.slice(11);
+  const mesNome = m => MESES[+m.slice(5)-1]+'/'+m.slice(0,4);
+  const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  function setSync(txt, cls){ const s = $('sync'); s.textContent = txt; s.className = cls||''; }
+
+  // ---------- cache local (funciona mesmo sem banco) ----------
+  function loadLocal(){
+    try{
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if(s){ entries = (s.entries||[]).filter(e=>okDT(e.ini)&&okDT(e.fim)).map(e=>({id:e.id, ini:e.ini, fim:e.fim, pessoa: typeof e.pessoa==='string'?e.pessoa:''})); const c = Object.assign({}, s); delete c.entries; cfg = Object.assign({}, CFG_DEF, c); return; }
+      const o = JSON.parse(localStorage.getItem(OLD));
+      if(o && o.cfg){
+        const v = parseFloat(o.cfg.valor)||0;
+        if(v){ cfg.v100 = (v*(1+(+o.cfg.p1||100)/100)).toFixed(2); cfg.v50 = (v*(1+(+o.cfg.p2||50)/100)).toFixed(2); cfg.v50manual = true; }
+        cfg.ini = o.cfg.ini||'07:00'; cfg.fim = o.cfg.fim||'16:48'; cfg.extras = o.extras||[];
+        entries = (o.entries||[]).map(e=>{ let df = e.data; if(e.fim<=e.ini){ const n = parse(e.data+'T00:00'); n.setDate(n.getDate()+1); df = ymd(n); } return {id:e.id, ini:e.data+'T'+e.ini, fim:df+'T'+e.fim}; });
+      }
+    }catch(e){}
+  }
+  function saveLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(Object.assign({}, cfg, {entries}))); }catch(e){} }
+
+  // ---------- banco de dados ----------
+  let cfgTimer = null, cfgWriting = Promise.resolve(), cfgDirty = false;
+  function saveCfg(){
+    saveLocal();
+    if(!cloud) return;
+    clearTimeout(cfgTimer); cfgDirty = true;
+    cfgTimer = setTimeout(()=>{
+      const body = JSON.parse(JSON.stringify(cfg));
+      cfgWriting = cfgWriting.then(()=>db.doc('config/geral').set(body)).catch(dbErr).then(()=>{ cfgDirty = false; });
+    }, 600);
+  }
+  async function putEntry(e){
+    saveLocal();
+    if(!cloud) return;
+    try{ await db.collection('lancamentos').doc(e.id).set({ini:e.ini, fim:e.fim, mes:e.ini.slice(0,7), pessoa:e.pessoa||''}); }catch(err){ dbErr(err); }
+  }
+  async function delEntry(id){
+    saveLocal();
+    if(!cloud) return;
+    try{ await db.collection('lancamentos').doc(id).delete(); }catch(err){ dbErr(err); }
+  }
+  function dbErr(err){
+    const c = err && err.code;
+    if(c==='quota_exceeded') setSync('banco cheio – apague lançamentos antigos','bad');
+    else if(c==='invalid_argument') setSync('sem permissão para salvar no banco','bad');
+    else setSync('erro ao salvar no banco – tente de novo','bad');
+  }
+
+  async function connect(){
+    let d = null;
+    if(!(window.claude && window.claude.use)){ setSync('salvo neste aparelho'); return; }
+    try{ d = await (window.claude && window.claude.use ? window.claude.use('db') : null); }catch(e){}
+    if(!d){ setSync('salvo neste aparelho'); return; }
+    db = d;
+    let gotCfg = false, gotList = false, migrated = false, migrating = false;
+    const timer = setTimeout(()=>{ if(!cloud) setSync('banco não respondeu – salvando neste aparelho','bad'); }, 10000);
+    const ready = async () => {
+      if(!gotCfg || !gotList || cloud) return;
+      cloud = true; clearTimeout(timer);
+      setSync('✓ salvo no banco de dados','ok');
+    };
+    let cfgSnapFirst = null, listFirst = null;
+    const maybeMigrate = async () => {
+      // primeira vez: banco vazio e há dados locais -> envia
+      if(migrated || cfgSnapFirst===null || listFirst===null) return;
+      migrated = true;
+      if(!cfgSnapFirst.exists && listFirst.empty){
+        const local = entries.slice(), lc = JSON.parse(JSON.stringify(cfg));
+        cloud = true; migrating = true;
+        try{
+          await db.doc('config/geral').set(lc);
+          for(const e of local) await db.collection('lancamentos').doc(e.id).set({ini:e.ini, fim:e.fim, mes:e.ini.slice(0,7), pessoa:e.pessoa||''});
+        }catch(err){ dbErr(err); }
+        migrating = false;
+      }
+    };
+    db.doc('config/geral').onSnapshot(snap=>{
+      if(snap.metadata.fromCache && !gotCfg && !snap.exists) return;
+      if(cfgSnapFirst===null && !snap.metadata.fromCache) { cfgSnapFirst = snap; maybeMigrate(); }
+      if(snap.exists && !snap.metadata.hasPendingWrites && !cfgDirty){
+        const d = snap.data() || {};
+        cfg = Object.assign({}, CFG_DEF, d, {pessoas: Array.isArray(d.pessoas) ? d.pessoas.filter(x=>x && typeof x.id==='string' && typeof x.nome==='string') : [], extras: Array.isArray(d.extras) ? d.extras.filter(h=>h && /^\d{4}-\d{2}-\d{2}$/.test(h.data)) : []});
+        fillCfgInputs(); saveLocal(); render();
+      }
+      if(!snap.metadata.fromCache){ gotCfg = true; ready(); }
+    }, err=>{ clearTimeout(timer); setSync('banco indisponível – salvando neste aparelho','bad'); });
+    db.collection('lancamentos').onSnapshot(qs=>{
+      if(listFirst===null && !qs.metadata.fromCache){ listFirst = qs; maybeMigrate(); }
+      if(!qs.empty || !qs.metadata.fromCache){
+        const list = qs.docs.map(s=>{ const x = s.data()||{}; return {id:s.id, ini:x.ini, fim:x.fim, pessoa: typeof x.pessoa==='string'?x.pessoa:''}; }).filter(e=>okDT(e.ini)&&okDT(e.fim));
+        if(!(qs.empty && entries.length && (!migrated || migrating))) { entries = list; saveLocal(); render(); }
+      }
+      if(!qs.metadata.fromCache){ gotList = true; ready(); }
+    }, err=>{ clearTimeout(timer); setSync('banco indisponível – salvando neste aparelho','bad'); });
+  }
+
+  // ---------- feriados ----------
+  function pascoa(y){
+    const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),
+      g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,
+      l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+      mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;
+    return new Date(y,mes-1,dia);
+  }
+  const nc = {};
+  function nacionais(y){
+    if(nc[y]) return nc[y];
+    const s = pascoa(y); s.setDate(s.getDate()-2);
+    return nc[y] = [[y+'-01-01','Ano Novo'],[ymd(s),'Sexta Santa'],[y+'-04-21','Tiradentes'],[y+'-05-01','Trabalho'],
+      [y+'-09-07','Independência'],[y+'-10-12','Aparecida'],[y+'-11-02','Finados'],[y+'-11-15','República'],
+      [y+'-11-20','Consciência Negra'],[y+'-12-25','Natal']];
+  }
+  const isFeriado = ds => nacionais(+ds.slice(0,4)).some(h=>h[0]===ds) || cfg.extras.some(h=>h.data===ds);
+
+  // ---------- cálculo ----------
+  function calc(e){
+    const A = parse(e.ini), B = parse(e.fim);
+    const w0 = toMin(cfg.ini||'07:00'), w1 = toMin(cfg.fim||'16:48');
+    const hi = cfg.h100i ? toMin(cfg.h100i) : null, hf = cfg.h100f ? toMin(cfg.h100f) : null;
+    const in100 = m => hi===null || hf===null || hi===hf ? false : (hi < hf ? (m>=hi && m<hf) : (m>=hi || m<hf));
+    let m100 = 0, m50 = 0, mNorm = 0;
+    let day = new Date(A.getFullYear(), A.getMonth(), A.getDate());
+    while(day < B){
+      const next = new Date(day); next.setDate(day.getDate()+1);
+      const s = Math.max(A, day), f = Math.min(B, next);
+      if(f > s){
+        const a = Math.round((s-day)/60000), b = Math.round((f-day)/60000);
+        const wd = day.getDay();
+        const fullDay = (wd===6 && cfg.d6) || (wd===0 && cfg.d0) || (cfg.dF && isFeriado(ymd(day)));
+        const util = wd>=1 && wd<=5 && !isFeriado(ymd(day));
+        if(fullDay) m100 += b-a;
+        else for(let m=a; m<b; m++){
+          if(util && m>=w0 && m<w1) mNorm++;
+          else if(in100(m)) m100++;
+          else m50++;
+        }
+      }
+      day = next;
+    }
+    const P = pessoaDe(e.pessoa);
+    const v100 = parseFloat(P && P.v100 !== '' && P.v100 != null ? P.v100 : cfg.v100)||0;
+    const v50  = parseFloat(P && P.v50  !== '' && P.v50  != null ? P.v50  : cfg.v50)||0;
+    return {m100, m50, mNorm, val100: m100/60*v100, val50: m50/60*v50, total: m100/60*v100 + m50/60*v50};
+  }
+  const pessoaDe = id => id ? cfg.pessoas.find(p=>p.id===id) : null;
+  const nomeDe = id => { if(!id) return 'Sem nome'; const p = pessoaDe(id); return p ? p.nome : '(removido)'; };
+  const filtraP = (list, pid) => pid==='' ? list : list.filter(e=>(e.pessoa||'-')===pid);
+  function fillPessoaSelect(sel, comTodos){
+    const cur = sel.value;
+    const usados = new Set(entries.map(e=>e.pessoa||'-'));
+    let opts = cfg.pessoas.map(p=>[p.id, p.nome]);
+    if(comTodos){
+      entries.forEach(e=>{ if(e.pessoa && !pessoaDe(e.pessoa) && !opts.some(o=>o[0]===e.pessoa)) opts.push([e.pessoa,'(removido)']); });
+      if(usados.has('-')) opts.push(['-','Sem nome']);
+      opts = [['','Todos']].concat(opts);
+    } else if(!opts.length) opts = [['','—']];
+    sel.innerHTML = opts.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');
+    const vals = opts.map(o=>o[0]);
+    sel.value = vals.includes(cur) ? cur : (comTodos ? '' : (vals.includes(lastPessoa) ? lastPessoa : vals[0]));
+  }
+  function resumo(list){
+    const t = {n:list.length, m100:0, m50:0, val100:0, val50:0, total:0, rows:[]};
+    list.forEach(e=>{ const r = calc(e); t.m100+=r.m100; t.m50+=r.m50; t.val100+=r.val100; t.val50+=r.val50; t.total+=r.total; t.rows.push([e,r]); });
+    return t;
+  }
+  const meses = () => [...new Set(entries.map(e=>e.ini.slice(0,7)))].sort().reverse();
+  const doMes = m => entries.filter(e=>e.ini.startsWith(m)).sort((a,b)=>a.ini.localeCompare(b.ini));
+  const curMonth = () => { const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1); };
+
+  // ---------- render ----------
+  function fillMonthSelect(sel, list){
+    const cur = sel.value;
+    const opts = list.length ? list : [curMonth()];
+    sel.innerHTML = opts.map(m=>`<option value="${m}">${mesNome(m)}</option>`).join('');
+    sel.value = opts.includes(cur) ? cur : opts[0];
+  }
+  function render(){
+    const ms = meses();
+    // Lançar
+    fillMonthSelect($('filtro'), ms);
+    fillPessoaSelect($('fPessoa'), false);
+    fillPessoaSelect($('filtroP'), true);
+    $('filtroP').hidden = cfg.pessoas.length===0 && !entries.some(e=>e.pessoa);
+    $('fPessoa').parentElement.hidden = cfg.pessoas.length===0;
+    $('semPessoas').hidden = cfg.pessoas.length>0;
+    const f = $('filtro').value;
+    const rows = filtraP(doMes(f), $('filtroP').value).reverse();
+    const T = resumo(rows);
+    $('lista').innerHTML = rows.length ? T.rows.map(([e,r])=>`<div class="item">
+        <div>${(e.pessoa||cfg.pessoas.length)?`<div class="who">${esc(nomeDe(e.pessoa))}</div>`:''}<div class="when">${fmtDT(e.ini)} → ${fmtDT(e.fim)}</div>
+          <div class="hrs"><span class="c-full">${fmtH(r.m100)}</span> a 100% · <span class="c-half">${fmtH(r.m50)}</span> a 50%${r.mNorm?` · <span class="muted">${fmtH(r.mNorm)} jornada normal (não conta)</span>`:''}</div></div>
+        <div><div class="val">${brl(r.total)}</div>
+          <div style="text-align:right"><button class="x" data-ed="${esc(e.id)}">editar</button><button class="x danger" data-del="${esc(e.id)}">excluir</button></div></div>
+      </div>`).join('')
+      : '<div class="empty">Nenhum lançamento neste mês. Informe início e fim acima.</div>';
+    $('tVal').textContent = brl(T.total);
+    $('t100').textContent = '100%: ' + fmtH(T.m100) + 'h';
+    $('t50').textContent  = '50%: '  + fmtH(T.m50)  + 'h';
+    $('avisoValor').hidden = !!(parseFloat(cfg.v100)||parseFloat(cfg.v50));
+    renderRel(ms);
+    renderHol();
+    renderPes();
+  }
+  function renderRel(ms){
+    fillMonthSelect($('relMes'), ms);
+    fillPessoaSelect($('relP'), true);
+    const temP = cfg.pessoas.length>0 || entries.some(e=>e.pessoa);
+    $('relP').hidden = !temP;
+    const pid = $('relP').value;
+    const R = resumo(filtraP(doMes($('relMes').value), pid));
+    document.querySelector('#pane-rel table').classList.toggle('hideQ', !temP || pid!=='');
+    $('r100').textContent = fmtH(R.m100); $('rv100').textContent = brl(R.val100);
+    $('r50').textContent = fmtH(R.m50);   $('rv50').textContent = brl(R.val50);
+    $('rTot').textContent = brl(R.total); $('rQtd').textContent = R.n + (R.n===1?' lançamento':' lançamentos');
+    $('relRows').innerHTML = R.n ? R.rows.map(([e,r])=>`<tr><td class="colQ">${esc(nomeDe(e.pessoa))}</td><td>${fmtDTs(e.ini)}</td><td>${fmtDTs(e.fim)}</td><td class="n c-full">${r.m100?fmtH(r.m100):'–'}</td><td class="n c-half">${r.m50?fmtH(r.m50):'–'}</td><td class="n">${brl(r.total)}</td></tr>`).join('')
+      : '<tr><td colspan="6" class="empty">Sem lançamentos neste mês.</td></tr>';
+    $('relFoot').innerHTML = R.n ? `<tr><td class="colQ"></td><td colspan="2">Total</td><td class="n c-full">${fmtH(R.m100)}</td><td class="n c-half">${fmtH(R.m50)}</td><td class="n">${brl(R.total)}</td></tr>` : '';
+    $('anoRows').innerHTML = ms.length ? ms.map(m=>{ const x = resumo(filtraP(doMes(m), pid)); return `<tr class="click" data-mes="${m}"><td>${mesNome(m)}</td><td class="n">${x.n}</td><td class="n c-full">${fmtH(x.m100)}</td><td class="n c-half">${fmtH(x.m50)}</td><td class="n"><b>${brl(x.total)}</b></td></tr>`; }).join('')
+      : '<tr><td colspan="5" class="empty">Nada lançado ainda.</td></tr>';
+    renderPesTable();
+  }
+  function renderPesTable(){
+    const m = $('relMes').value, list = doMes(m);
+    const ids = [...new Set(list.map(e=>e.pessoa||'-'))];
+    $('cardPorPessoa').hidden = !(cfg.pessoas.length>0 || entries.some(e=>e.pessoa)) || ids.length===0;
+    $('pesRows').innerHTML = ids.map(id=>{ const x = resumo(filtraP(list, id)); return [id, x]; })
+      .sort((a,b)=>b[1].total-a[1].total)
+      .map(([id,x])=>`<tr class="click" data-pes="${esc(id)}"><td>${esc(id==='-'?'Sem nome':nomeDe(id))}</td><td class="n">${x.n}</td><td class="n c-full">${fmtH(x.m100)}</td><td class="n c-half">${fmtH(x.m50)}</td><td class="n"><b>${brl(x.total)}</b></td></tr>`).join('');
+  }
+  function renderPes(){
+    const act = document.activeElement;
+    if(act && act.closest && act.closest('#pesList')) return;
+    $('pesList').innerHTML = cfg.pessoas.length
+      ? '<div class="pes pesH"><span>Nome</span><span>Hora 100%</span><span>Hora 50%</span><span></span></div>' +
+        cfg.pessoas.map(p=>`<div class="pes"><span class="nm">${esc(p.nome)}</span>
+          <input type="number" step="0.01" min="0" inputmode="decimal" placeholder="padrão" data-pv="v100" data-pid="${esc(p.id)}" value="${esc(p.v100||'')}">
+          <input type="number" step="0.01" min="0" inputmode="decimal" placeholder="padrão" data-pv="v50" data-pid="${esc(p.id)}" value="${esc(p.v50||'')}">
+          <button class="x danger" data-pdel="${esc(p.id)}">remover</button></div>`).join('')
+      : '<div class="muted">Nenhuma pessoa cadastrada.</div>';
+  }
+  function renderHol(){
+    const y = new Date().getFullYear();
+    const auto = nacionais(y).map(h=>`<span>${h[0].slice(8)}/${h[0].slice(5,7)} ${h[1]}</span>`);
+    const mine = cfg.extras.slice().sort((a,b)=>a.data.localeCompare(b.data))
+      .map(h=>`<span class="mine">${h.data.split('-').reverse().join('/')}<button class="x danger" data-hdel="${esc(h.data)}" aria-label="Remover">×</button></span>`);
+    $('holList').innerHTML = mine.concat(auto).join('');
+  }
+  function fillCfgInputs(){
+    const act = document.activeElement;
+    [['v100','v100'],['v50','v50'],['cIni','ini'],['cFim','fim'],['h100i','h100i'],['h100f','h100f']].forEach(([id,k])=>{ if($(id)!==act) $(id).value = cfg[k]||''; });
+    ['d6','d0','dF'].forEach(k=>$(k).checked = !!cfg[k]);
+  }
+
+  // ---------- relatório: exportar ----------
+  function relTexto(sep){
+    const m = $('relMes').value, pid = $('relP').value, R = resumo(filtraP(doMes(m), pid));
+    const q = s => sep===';' && /[;"\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+    const dt = s => s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4)+' '+s.slice(11);
+    const L = [];
+    L.push(['Relatório de horas extras - '+MESES_L[+m.slice(5)-1]+'/'+m.slice(0,4)+(pid!==''?' - '+(pid==='-'?'Sem nome':nomeDe(pid)):'')].map(q).join(sep));
+        L.push('');
+    L.push(['Pessoa','Início','Fim','Horas 100%','Horas 50%','Valor 100%','Valor 50%','Total'].join(sep));
+    R.rows.forEach(([e,r])=>L.push([nomeDe(e.pessoa),dt(e.ini),dt(e.fim),fmtH(r.m100),fmtH(r.m50),num(r.val100),num(r.val50),num(r.total)].map(q).join(sep)));
+    L.push(['TOTAL','','',fmtH(R.m100),fmtH(R.m50),num(R.val100),num(R.val50),num(R.total)].join(sep));
+    return L.join(sep===';' ? '\r\n' : '\n');
+  }
+  let downloads = null;
+  // Fora do Claude (site próprio): download nativo pelo navegador
+  const nativeSave = ({filename, data}) => { const url = URL.createObjectURL(new Blob([data], {type:'text/csv;charset=utf-8'})); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 2000); return Promise.resolve(); };
+  if(!(window.claude && window.claude.use)){ downloads = {save: nativeSave}; $('btnBaixar').hidden = false; }
+  else (async()=>{ try{ downloads = await window.claude.use('downloads'); }catch(e){} if(downloads) $('btnBaixar').hidden = false; })();
+  $('btnBaixar').addEventListener('click', async ()=>{
+    const m = $('relMes').value;
+    try{
+      const pn = $('relP').value; const suf = pn==='' ? '' : '-'+(pn==='-'?'sem-nome':nomeDe(pn)).normalize('NFD').replace(/[^\w]+/g,'-').toLowerCase();
+      await downloads.save({ filename: 'horas-extras-'+m+suf+'.csv', data: '﻿' + relTexto(';') });
+      $('relMsg').textContent = '';
+    }catch(e){ $('relMsg').textContent = 'Download cancelado ou indisponível. Use "Copiar para Excel".'; }
+  });
+  $('btnCopiar').addEventListener('click', ()=>{
+    const txt = relTexto('\t');
+    const fb = ()=>{ const t = $('copiaFallback'); t.hidden = false; t.value = txt; t.select(); $('relMsg').textContent = 'Selecione e copie o texto abaixo.'; };
+    try{ navigator.clipboard.writeText(txt).then(()=>{ $('relMsg').textContent = 'Copiado! Cole no Excel.'; }, fb); }catch(e){ fb(); }
+  });
+  $('relMes').addEventListener('change', ()=>renderRel(meses()));
+  $('relP').addEventListener('change', ()=>renderRel(meses()));
+  $('pesRows').addEventListener('click', ev=>{ const tr = ev.target.closest('tr[data-pes]'); if(tr){ $('relP').value = tr.dataset.pes; renderRel(meses()); window.scrollTo({top:0,behavior:'smooth'}); } });
+  $('anoRows').addEventListener('click', ev=>{ const tr = ev.target.closest('tr[data-mes]'); if(tr){ $('relMes').value = tr.dataset.mes; renderRel(meses()); window.scrollTo({top:0,behavior:'smooth'}); } });
+
+  // ---------- eventos: lançar ----------
+  $('fIni').addEventListener('change', ()=>{
+    const fi = $('fIni').value; if(!fi) return;
+    if(!$('fFim').value || $('fFim').value <= fi) $('fFim').value = fi.slice(0,10) + 'T' + ($('fFim').value ? $('fFim').value.slice(11) : fi.slice(11));
+  });
+  $('form').addEventListener('submit', async ev=>{
+    ev.preventDefault();
+    const ini = $('fIni').value, fim = $('fFim').value, pessoa = cfg.pessoas.length ? $('fPessoa').value : '';
+    if(!ini || !fim){ $('msg').textContent = 'Preencha início e fim.'; return; }
+    if(fim <= ini){ $('msg').textContent = 'O fim precisa ser depois do início.'; return; }
+    if(parse(fim) - parse(ini) > 45*864e5){ $('msg').textContent = 'Período maior que 45 dias, confira as datas.'; return; }
+    let e;
+    if(editId){ e = entries.find(x=>x.id===editId); if(e){ e.ini = ini; e.fim = fim; e.pessoa = pessoa; } cancelEdit(); }
+    else { e = {id:newId(), ini, fim, pessoa}; entries.push(e); }
+    $('msg').textContent = '';
+    $('filtro').value = ini.slice(0,7);
+    $('fIni').value = ''; $('fFim').value = '';
+    render();
+    if(e){ $('filtro').value = ini.slice(0,7); render(); await putEntry(e); }
+  });
+  function cancelEdit(){ editId = null; $('btnSalvar').textContent = 'Adicionar'; $('btnCancelar').hidden = true; $('fIni').value=''; $('fFim').value=''; }
+  $('btnCancelar').addEventListener('click', cancelEdit);
+  $('lista').addEventListener('click', ev=>{
+    const t = ev.target, d = t.dataset.del, ed = t.dataset.ed;
+    if(d){
+      if(t.dataset.ok){ entries = entries.filter(x=>x.id!==d); render(); delEntry(d); }
+      else { t.dataset.ok = '1'; t.textContent = 'confirmar?'; setTimeout(()=>{ if(t.isConnected){ t.textContent='excluir'; delete t.dataset.ok; } }, 3000); }
+    }
+    if(ed){
+      const e = entries.find(x=>x.id===ed); if(!e) return; editId = ed;
+      $('fIni').value = e.ini; $('fFim').value = e.fim; if(e.pessoa && pessoaDe(e.pessoa)) $('fPessoa').value = e.pessoa;
+      $('btnSalvar').textContent = 'Salvar alteração'; $('btnCancelar').hidden = false;
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+  });
+  $('filtro').addEventListener('change', render);
+  $('filtroP').addEventListener('change', render);
+  $('fPessoa').addEventListener('change', ()=>{ lastPessoa = $('fPessoa').value; try{ localStorage.setItem(KEY+'-pessoa', lastPessoa); }catch(e){} });
+
+  // ---------- eventos: config ----------
+  $('v100').addEventListener('input', ()=>{
+    cfg.v100 = $('v100').value;
+    if(!cfg.v50manual){ const v = parseFloat(cfg.v100); cfg.v50 = v ? (v*0.75).toFixed(2) : ''; $('v50').value = cfg.v50; }
+    saveCfg(); render();
+  });
+  $('v50').addEventListener('input', ()=>{ cfg.v50 = $('v50').value; cfg.v50manual = cfg.v50 !== ''; saveCfg(); render(); });
+  [['cIni','ini'],['cFim','fim']].forEach(([id,k])=>$(id).addEventListener('input', ()=>{ if($(id).value){ cfg[k] = $(id).value; saveCfg(); render(); } }));
+  ['d6','d0','dF'].forEach(k=>$(k).addEventListener('change', ()=>{ cfg[k] = $(k).checked; saveCfg(); render(); }));
+  ['h100i','h100f'].forEach(k=>$(k).addEventListener('input', ()=>{ cfg[k] = $(k).value; saveCfg(); render(); }));
+  function addPessoa(){
+    const n = $('pNome').value.trim(); if(!n) return;
+    if(cfg.pessoas.some(p=>p.nome.toLowerCase()===n.toLowerCase())){ $('pNome').select(); return; }
+    const p = {id:newId(), nome:n, v100:'', v50:''};
+    cfg.pessoas = cfg.pessoas.concat([p]); $('pNome').value='';
+    if(cfg.pessoas.length===1){ lastPessoa = p.id; }
+    saveCfg(); render();
+  }
+  $('btnPes').addEventListener('click', addPessoa);
+  $('pNome').addEventListener('keydown', ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); addPessoa(); } });
+  $('pesList').addEventListener('input', ev=>{
+    const t = ev.target, id = t.dataset.pid; if(!id) return;
+    cfg.pessoas = cfg.pessoas.map(p=>p.id===id ? Object.assign({}, p, {[t.dataset.pv]: t.value}) : p);
+    saveCfg(); renderRel(meses()); 
+  });
+  $('pesList').addEventListener('focusout', ()=>setTimeout(()=>{ if(!document.activeElement.closest('#pesList')) render(); },0));
+  $('pesList').addEventListener('click', ev=>{
+    const t = ev.target, id = t.dataset.pdel; if(!id) return;
+    if(t.dataset.ok){ cfg.pessoas = cfg.pessoas.filter(p=>p.id!==id); saveCfg(); t.blur(); render(); }
+    else { t.dataset.ok='1'; t.textContent='confirmar?'; setTimeout(()=>{ if(t.isConnected){ t.textContent='remover'; delete t.dataset.ok; } },3000); }
+  });
+  $('btnHol').addEventListener('click', ()=>{ const d = $('hData').value; if(!d) return; if(!cfg.extras.some(h=>h.data===d)) cfg.extras = cfg.extras.concat([{data:d}]); $('hData').value=''; saveCfg(); render(); });
+  $('holList').addEventListener('click', ev=>{ const d = ev.target.dataset.hdel; if(d){ cfg.extras = cfg.extras.filter(h=>h.data!==d); saveCfg(); render(); } });
+
+  // ---------- backup ----------
+  $('btnBackup').addEventListener('click', ()=>{
+    const d = new Date(); const data = JSON.stringify({app:'horas-extras', versao:1, cfg, entries}, null, 1);
+    const url = URL.createObjectURL(new Blob([data], {type:'application/json'}));
+    const a = document.createElement('a'); a.href = url; a.download = 'backup-horas-extras-'+ymd(d)+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 2000);
+  });
+  $('fBackup').addEventListener('change', async ()=>{
+    const f = $('fBackup').files[0]; if(!f) return;
+    try{
+      const o = JSON.parse(await f.text());
+      if(!o || o.app!=='horas-extras' || !Array.isArray(o.entries)) throw 0;
+      const novos = o.entries.filter(e=>e && typeof e.id==='string' && okDT(e.ini) && okDT(e.fim)).map(e=>({id:e.id, ini:e.ini, fim:e.fim, pessoa: typeof e.pessoa==='string'?e.pessoa:''}));
+      const ids = new Set(entries.map(e=>e.id)); let n = 0;
+      novos.forEach(e=>{ if(!ids.has(e.id)){ entries.push(e); n++; } });
+      const c = o.cfg || {};
+      const pes = Array.isArray(c.pessoas) ? c.pessoas.filter(x=>x && typeof x.id==='string' && typeof x.nome==='string') : [];
+      const ext = Array.isArray(c.extras) ? c.extras.filter(h=>h && /^\d{4}-\d{2}-\d{2}$/.test(h.data)) : [];
+      if((entries.length - n) === 0 && !cfg.v100 && !cfg.pessoas.length) cfg = Object.assign({}, CFG_DEF, c, {pessoas:pes, extras:ext});
+      else { pes.forEach(p=>{ if(!cfg.pessoas.some(q=>q.id===p.id)) cfg.pessoas.push(p); }); ext.forEach(h=>{ if(!cfg.extras.some(x=>x.data===h.data)) cfg.extras.push(h); }); }
+      saveLocal(); fillCfgInputs(); render();
+      $('bkMsg').textContent = n + ' lançamento(s) importado(s).';
+    }catch(e){ $('bkMsg').textContent = 'Arquivo de backup inválido.'; }
+    $('fBackup').value = '';
+  });
+
+  // ---------- abas ----------
+  function showTab(t){
+    document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.tab===t));
+    ['lancar','rel','config'].forEach(p=>$('pane-'+p).hidden = p!==t);
+    if(t==='rel'){ $('relMes').value = $('filtro').value; renderRel(meses()); }
+    window.scrollTo(0,0);
+  }
+  document.addEventListener('click', ev=>{ const t = ev.target.closest('[data-tab]'); if(t) showTab(t.dataset.tab); });
+  const _edit = $('lista'); _edit.addEventListener('click', ev=>{ if(ev.target.dataset.ed) showTab('lancar'); });
+
+  // ---------- início ----------
+  loadLocal();
+  fillCfgInputs();
+  render();
+  connect();
+})();
+</script>
+</body>
+</html>
