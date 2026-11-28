@@ -92,6 +92,17 @@
   .who{font-size:12px;font-weight:600;color:var(--accent)}
   .hideQ .colQ{display:none}
   @media (max-width:420px){ .kpis{grid-template-columns:1fr 1fr} .kpi.tot{grid-column:1/-1} }
+  /* admin */
+  .gcard h3{margin:0;font-size:16px}
+  .ghead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:99px;padding:3px 4px 3px 10px;font-size:13px}
+  .chip button{border:none;background:none;color:var(--muted);padding:0 6px;font-size:14px;line-height:1}
+  .chip button:hover{color:var(--danger)}
+  .sub{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-top:10px}
+  .urow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+  .urow:first-child{border-top:none}
+  .por{font-size:11px;color:var(--muted)}
   /* painel */
   .filtros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px}
   .big3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
@@ -135,6 +146,10 @@
       <button type="button" class="wide gbtn" id="btnGoogle"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Entrar com Google</button>
       <div class="ou"><span>ou com e-mail</span></div>
       <form id="fLogin" autocomplete="on">
+        <div class="rowx" id="lNomeBox" hidden style="margin-top:0;margin-bottom:10px">
+          <label style="flex:1">Nome<input type="text" id="lNome" maxlength="60" autocomplete="given-name"></label>
+          <label style="flex:1">Sobrenome<input type="text" id="lSobrenome" maxlength="80" autocomplete="family-name"></label>
+        </div>
         <label>E-mail<input type="email" id="lEmail" required autocomplete="email" inputmode="email"></label>
         <label style="margin-top:10px" id="lSenhaBox">Senha<input type="password" id="lSenha" required minlength="6" autocomplete="current-password"></label>
         <div class="msg" id="lMsg"></div>
@@ -143,6 +158,20 @@
         <button class="primary wide" type="submit" id="lBtn">Entrar</button>
       </form>
       <button type="button" class="x" id="lEsqueci" style="width:100%;margin-top:6px">Esqueci a senha</button>
+    </div>
+  </div>
+
+  <div id="telaPerfil" hidden>
+    <div class="card" style="max-width:420px;margin:20px auto">
+      <div class="h2">Complete seu cadastro</div>
+      <div class="muted" style="margin:-4px 0 10px">Para usar o app, informe seu nome e sobrenome.</div>
+      <form id="fPerfil">
+        <label>Nome<input type="text" id="pfNome" required maxlength="60" autocomplete="given-name"></label>
+        <label style="margin-top:10px">Sobrenome<input type="text" id="pfSobrenome" required maxlength="80" autocomplete="family-name"></label>
+        <div class="msg" id="pfMsg"></div>
+        <button class="primary wide" type="submit" id="pfBtn">Continuar</button>
+      </form>
+      <button type="button" class="x" id="pfSair" style="width:100%;margin-top:6px">Sair</button>
     </div>
   </div>
 
@@ -178,6 +207,7 @@
     <button type="button" class="tab" data-tab="painel" role="tab">Painel</button>
     <button type="button" class="tab" data-tab="rel" role="tab">Relatório</button>
     <button type="button" class="tab" data-tab="config" role="tab">Valores e regras</button>
+    <button type="button" class="tab" data-tab="admin" role="tab" id="tabAdmin" hidden>Admin</button>
   </div>
 
   <!-- ================= LANÇAR ================= -->
@@ -187,7 +217,7 @@
     <div class="card">
       <form id="form" autocomplete="off">
         <label style="margin-bottom:10px">Quem fez<select id="fPessoa"></select></label>
-        <div class="muted" id="semPessoas" hidden style="margin:-4px 0 10px">Nenhuma pessoa cadastrada. <button type="button" class="linkb" data-tab="config">Cadastrar pessoas</button></div>
+        <div class="muted" id="semPessoas" hidden style="margin:-4px 0 10px"></div>
         <div class="two">
           <label>Início<input type="datetime-local" id="fIni" required></label>
           <label>Fim<input type="datetime-local" id="fFim" required></label>
@@ -307,16 +337,31 @@
     </div>
   </div>
 
+  <!-- ================= ADMIN ================= -->
+  <div id="pane-admin" hidden>
+    <div class="card">
+      <div class="h2">Grupos e motoristas</div>
+      <div class="muted" style="margin:-4px 0 8px">Cada usuário só vê e usa os motoristas dos grupos em que você colocar ele.</div>
+      <div class="rowx" style="margin-top:0">
+        <label style="flex:1">Novo grupo<input type="text" id="aGrupoNome" placeholder="ex.: Translaste" maxlength="60"></label>
+        <button type="button" id="aGrupoAdd">Criar grupo</button>
+      </div>
+      <div class="msg" id="aMsg"></div>
+    </div>
+    <div id="aGrupos"></div>
+    <div class="card">
+      <div class="h2">Usuários</div>
+      <div id="aUsuarios"></div>
+    </div>
+  </div>
+
   <!-- ================= CONFIG ================= -->
   <div id="pane-config" hidden>
     <div class="card">
-      <div class="h2">Pessoas</div>
-      <div class="rowx" style="margin-top:0">
-        <label style="flex:1">Nome<input type="text" id="pNome" placeholder="ex.: João" maxlength="40"></label>
-        <button type="button" id="btnPes">Adicionar</button>
-      </div>
-      <div id="pesList" style="margin-top:10px"></div>
-      <div class="muted" style="margin-top:6px">Se uma pessoa tiver valor de hora diferente, preencha nela. Em branco = usa o valor padrão abaixo.</div>
+      <div class="h2">Motoristas</div>
+      <div class="muted" id="motInfo" style="margin:-4px 0 6px"></div>
+      <div id="pesList" style="margin-top:6px"></div>
+      <div class="muted" style="margin-top:6px">Se um motorista tiver valor de hora diferente, preencha nele (vale só para você). Em branco = usa o valor padrão abaixo.</div>
     </div>
 
     <div class="card">
@@ -420,6 +465,17 @@
   } : undefined;
   const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storage: armazemApp } }) : null;
   let uid = null;
+  let souAdmin = false, motoristas = [], grupos = [], perfis = {}, membros = [], todosPerfis = [];
+  const nomePerfil = id => { const p = perfis[id]; return p ? (p.nome + ' ' + p.sobrenome).trim() : ''; };
+  const grupoNome = gid => { const g = grupos.find(x=>x.id===gid); return g ? g.nome : ''; };
+  // monta cfg.pessoas a partir dos motoristas liberados, mantendo os valores de hora do usuário
+  function aplicarMotoristas(){
+    const ant = {}; (cfg.pessoas||[]).forEach(p=>{ ant[p.id] = p; });
+    const varios = new Set(motoristas.map(m=>m.grupo_id)).size > 1;
+    cfg.pessoas = motoristas.slice().sort((a,b)=>grupoNome(a.grupo_id).localeCompare(grupoNome(b.grupo_id)) || a.nome.localeCompare(b.nome))
+      .map(m=>({ id:m.id, nome: m.nome, rotulo: varios ? m.nome + ' (' + grupoNome(m.grupo_id) + ')' : m.nome, grupo: grupoNome(m.grupo_id),
+                 v100: ant[m.id] ? ant[m.id].v100||'' : '', v50: ant[m.id] ? ant[m.id].v50||'' : '' }));
+  }
   const cacheKey = () => KEY + '-u-' + uid;
 
   function saveLocal(){ if(!uid) return; try{ localStorage.setItem(cacheKey(), JSON.stringify(Object.assign({}, cfg, {entries}))); }catch(e){} }
@@ -464,9 +520,9 @@
     const { error } = await sb.from('lancamentos').upsert({ user_id: uid, id: e.id, ini: e.ini, fim: e.fim, pessoa: e.pessoa||'' });
     if(error) dbErr(error); else setSync('✓ salvo','ok');
   }
-  async function delEntry(id){
+  async function delEntry(id, dono){
     saveLocal(); setSync('salvando…');
-    const { error } = await sb.from('lancamentos').delete().eq('id', id);
+    const { error } = await sb.from('lancamentos').delete().eq('id', id).eq('user_id', dono||uid);
     if(error) dbErr(error); else setSync('✓ salvo','ok');
   }
   function dbErr(err){ console.error(err); setSync('erro ao salvar – verifique a internet','bad'); }
@@ -476,19 +532,28 @@
     if(carregando || !uid) return; carregando = true;
     const quem = uid;
     setSync('carregando…');
-    const [c, l] = await Promise.all([
+    const [c, l, ad, mo, gr, pf] = await Promise.all([
       sb.from('config').select('data').maybeSingle(),
-      sb.from('lancamentos').select('id,ini,fim,pessoa').order('ini', {ascending:false}).limit(5000)
+      sb.from('lancamentos').select('id,ini,fim,pessoa,user_id').order('ini', {ascending:false}).limit(5000),
+      sb.rpc('is_admin'),
+      sb.from('motoristas').select('id,nome,grupo_id'),
+      sb.from('grupos').select('id,nome').order('nome'),
+      sb.from('profiles').select('user_id,nome,sobrenome,email')
     ]);
     carregando = false;
     if(quem !== uid) return;
-    if(c.error || l.error){ setSync('sem conexão – mostrando cópia salva','bad'); return; }
+    if(c.error || l.error || mo.error || gr.error){ setSync('sem conexão – mostrando cópia salva','bad'); return; }
+    souAdmin = !!ad.data; motoristas = mo.data||[]; grupos = gr.data||[];
+    perfis = {}; (pf.data||[]).forEach(p=>{ perfis[p.user_id] = p; }); todosPerfis = pf.data||[];
+    $('tabAdmin').hidden = !souAdmin;
     const d = (c.data && c.data.data) || {};
     cfg = Object.assign({}, CFG_DEF, d, {
       pessoas: Array.isArray(d.pessoas) ? d.pessoas.filter(x=>x && typeof x.id==='string' && typeof x.nome==='string') : [],
       extras: Array.isArray(d.extras) ? d.extras.filter(h=>h && /^\d{4}-\d{2}-\d{2}$/.test(h.data)) : []
     });
-    entries = (l.data||[]).filter(e=>okDT(e.ini)&&okDT(e.fim)).map(e=>({id:e.id, ini:e.ini, fim:e.fim, pessoa:e.pessoa||''}));
+    entries = (l.data||[]).filter(e=>okDT(e.ini)&&okDT(e.fim)).map(e=>({id:e.id, ini:e.ini, fim:e.fim, pessoa:e.pessoa||'', dono:e.user_id}));
+    aplicarMotoristas();
+    if(souAdmin) await carregarAdmin();
     saveLocal(); fillCfgInputs(); render();
     setSync('✓ salvo','ok');
     // primeira vez na conta e há dados antigos neste aparelho
@@ -513,12 +578,13 @@
 
   // ---------- login ----------
   let modoAuth = 'entrar';
-  function telas(qual){ $('telaLogin').hidden = qual!=='login'; $('telaApp').hidden = qual!=='app'; $('telaNovaSenha').hidden = qual!=='nova'; }
+  function telas(qual){ $('telaLogin').hidden = qual!=='login'; $('telaApp').hidden = qual!=='app'; $('telaNovaSenha').hidden = qual!=='nova'; $('telaPerfil').hidden = qual!=='perfil'; }
   function setModo(m){
     modoAuth = m;
     document.querySelectorAll('[data-auth]').forEach(b=>b.classList.toggle('on', b.dataset.auth===m));
     $('lBtn').textContent = m==='criar' ? 'Criar conta' : m==='esqueci' ? 'Enviar link para nova senha' : 'Entrar';
     $('lSenhaBox').hidden = m==='esqueci'; $('lSenha').required = m!=='esqueci';
+    $('lNomeBox').hidden = m!=='criar'; $('lNome').required = m==='criar'; $('lSobrenome').required = m==='criar';
     $('lSenha').autocomplete = m==='criar' ? 'new-password' : 'current-password';
     $('lEsqueci').textContent = m==='esqueci' ? 'Voltar para entrar' : 'Esqueci a senha';
     $('lMsg').textContent = ''; $('lOk').textContent = '';
@@ -546,7 +612,7 @@
         const { error } = await sb.auth.signInWithPassword({ email, password: senha });
         if(error) $('lMsg').textContent = traduz(error.message);
       } else if(modoAuth==='criar'){
-        const { data, error } = await sb.auth.signUp({ email, password: senha, options:{ emailRedirectTo: siteURL } });
+        const { data, error } = await sb.auth.signUp({ email, password: senha, options:{ emailRedirectTo: siteURL, data:{ nome: $('lNome').value.trim(), sobrenome: $('lSobrenome').value.trim() } } });
         if(error) $('lMsg').textContent = traduz(error.message);
         else if(!data.session) $('lOk').textContent = 'Conta criada! Enviamos um link de confirmação para ' + email + '. Abra o e-mail, confirme e depois entre aqui.';
       } else {
@@ -585,9 +651,26 @@
   $('btnSair').addEventListener('click', async ()=>{ await sb.auth.signOut(); });
 
   let sessaoAtual = null, recuperando = false;
-  function entrar(){
+  let perfilOk = null;
+  async function entrar(){
     if(!sessaoAtual) return;
     const novo = sessaoAtual.user.id;
+    if(perfilOk !== novo){
+      const { data: pr, error: prErr } = await sb.from('profiles').select('nome,sobrenome').eq('user_id', novo).maybeSingle();
+      if(!sessaoAtual || sessaoAtual.user.id !== novo) return;
+      if(!prErr && !pr){
+        const md = sessaoAtual.user.user_metadata || {};
+        let n = md.nome || md.given_name || '', sn = md.sobrenome || md.family_name || '';
+        if(!n && md.full_name){ const parts = String(md.full_name).trim().split(/\s+/); n = parts.shift()||''; sn = sn || parts.join(' '); }
+        if(md.nome && md.sobrenome){
+          const { error } = await sb.from('profiles').insert({ user_id: novo, nome: String(md.nome).trim(), sobrenome: String(md.sobrenome).trim(), email: sessaoAtual.user.email||null });
+          if(!error){ perfilOk = novo; return entrar(); }
+        }
+        $('pfNome').value = n; $('pfSobrenome').value = sn; $('pfMsg').textContent = '';
+        telas('perfil'); return;
+      }
+      if(!prErr) perfilOk = novo;
+    }
     $('contaEmail').textContent = 'Conectado como ' + (sessaoAtual.user.email||'');
     telas('app');
     if(uid === novo) return;
@@ -597,6 +680,7 @@
     carregarConta();
   }
   function sair(){
+    perfilOk = null; souAdmin = false; motoristas = []; grupos = []; perfis = {}; $('tabAdmin').hidden = true;
     uid = null; cfg = Object.assign({}, CFG_DEF); entries = [];
     fillCfgInputs(); render(); setSync('');
     $('cardImport').hidden = true; $('lSenha').value = '';
@@ -667,7 +751,7 @@
   function fillPessoaSelect(sel, comTodos){
     const cur = sel.value;
     const usados = new Set(entries.map(e=>e.pessoa||'-'));
-    let opts = cfg.pessoas.map(p=>[p.id, p.nome]);
+    let opts = cfg.pessoas.map(p=>[p.id, p.rotulo||p.nome]);
     if(comTodos){
       entries.forEach(e=>{ if(e.pessoa && !pessoaDe(e.pessoa) && !opts.some(o=>o[0]===e.pessoa)) opts.push([e.pessoa,'(removido)']); });
       if(usados.has('-')) opts.push(['-','Sem nome']);
@@ -702,6 +786,7 @@
     $('filtroP').hidden = cfg.pessoas.length===0 && !entries.some(e=>e.pessoa);
     $('fPessoa').parentElement.hidden = cfg.pessoas.length===0;
     $('semPessoas').hidden = cfg.pessoas.length>0;
+    $('semPessoas').innerHTML = souAdmin ? 'Nenhum motorista cadastrado. <button type="button" class="linkb" data-tab="admin">Cadastrar no Admin</button>' : 'Nenhum motorista liberado para você ainda. Peça ao administrador para te colocar num grupo.';
     const f = $('filtro').value;
     const rows = filtraP(doMes(f), $('filtroP').value).reverse();
     const T = resumo(rows);
@@ -709,7 +794,8 @@
         <div>${(e.pessoa||cfg.pessoas.length)?`<div class="who">${esc(nomeDe(e.pessoa))}</div>`:''}<div class="when">${fmtDT(e.ini)} → ${fmtDT(e.fim)}</div>
           <div class="hrs"><span class="c-full">${fmtH(r.m100)}</span> a 100% · <span class="c-half">${fmtH(r.m50)}</span> a 50%${r.mNorm?` · <span class="muted">${fmtH(r.mNorm)} jornada normal (não conta)</span>`:''}</div></div>
         <div><div class="val">${brl(r.total)}</div>
-          <div style="text-align:right"><button class="x" data-ed="${esc(e.id)}">editar</button><button class="x danger" data-del="${esc(e.id)}">excluir</button></div></div>
+          ${e.dono && e.dono!==uid ? `<div class="por" style="text-align:right">lançado por ${esc(nomePerfil(e.dono)||'outro usuário')}</div>` : ''}
+          <div style="text-align:right">${(!e.dono||e.dono===uid)?`<button class="x" data-ed="${esc(e.id)}">editar</button>`:''}${(!e.dono||e.dono===uid||souAdmin)?`<button class="x danger" data-del="${esc(e.id)}">excluir</button>`:''}</div></div>
       </div>`).join('')
       : '<div class="empty">Nenhum lançamento neste mês. Informe início e fim acima.</div>';
     $('tVal').textContent = brl(T.total);
@@ -739,6 +825,91 @@
       : '<tr><td colspan="5" class="empty">Nada lançado ainda.</td></tr>';
     renderPesTable();
   }
+  // ---------- perfil ----------
+  $('fPerfil').addEventListener('submit', async ev=>{
+    ev.preventDefault(); if(!sessaoAtual) return;
+    const n = $('pfNome').value.trim(), sn = $('pfSobrenome').value.trim();
+    if(!n || !sn){ $('pfMsg').textContent = 'Preencha nome e sobrenome.'; return; }
+    $('pfBtn').disabled = true;
+    const { error } = await sb.from('profiles').upsert({ user_id: sessaoAtual.user.id, nome: n, sobrenome: sn, email: sessaoAtual.user.email||null });
+    $('pfBtn').disabled = false;
+    if(error){ $('pfMsg').textContent = 'Não foi possível salvar. Tente de novo.'; return; }
+    perfilOk = sessaoAtual.user.id; entrar();
+  });
+  $('pfSair').addEventListener('click', ()=>sb.auth.signOut());
+
+  // ---------- admin ----------
+  async function carregarAdmin(){
+    const r = await sb.from('grupo_membros').select('grupo_id,user_id');
+    membros = r.data || [];
+  }
+  function aErro(e){ console.error(e); $('aMsg').textContent = 'Erro: ' + (e.message||e) + '. Tente de novo.'; }
+  async function recarregarAdmin(){
+    const [mo, gr, pf] = await Promise.all([ sb.from('motoristas').select('id,nome,grupo_id'), sb.from('grupos').select('id,nome').order('nome'), sb.from('profiles').select('user_id,nome,sobrenome,email') ]);
+    if(!mo.error) motoristas = mo.data||[]; if(!gr.error) grupos = gr.data||[];
+    if(!pf.error){ perfis = {}; pf.data.forEach(p=>{ perfis[p.user_id] = p; }); todosPerfis = pf.data; }
+    await carregarAdmin(); aplicarMotoristas(); saveCfg(); render(); renderAdmin();
+  }
+  function renderAdmin(){
+    if(!souAdmin) return;
+    const act = document.activeElement; if(act && act.closest && act.closest('#aGrupos') && act.tagName==='INPUT' && act.value) return;
+    const nomeU = id => { const p = perfis[id]; return p ? p.nome + ' ' + p.sobrenome : '(sem cadastro)'; };
+    const usuarios = todosPerfis.slice().sort((a,b)=>(a.nome+a.sobrenome).localeCompare(b.nome+b.sobrenome));
+    $('aGrupos').innerHTML = grupos.length ? grupos.map(g=>{
+      const ms = motoristas.filter(m=>m.grupo_id===g.id).sort((a,b)=>a.nome.localeCompare(b.nome));
+      const us = membros.filter(x=>x.grupo_id===g.id).map(x=>x.user_id);
+      const fora = usuarios.filter(u=>!us.includes(u.user_id));
+      return `<div class="card gcard" data-g="${g.id}">
+        <div class="ghead"><h3>${esc(g.nome)}</h3><span><button class="x" data-aren="${g.id}">renomear</button><button class="x danger" data-adelg="${g.id}">excluir grupo</button></span></div>
+        <div class="sub">Motoristas (${ms.length})</div>
+        <div class="chips">${ms.map(m=>`<span class="chip">${esc(m.nome)}<button title="Remover ${esc(m.nome)}" aria-label="Remover ${esc(m.nome)}" data-adelm="${esc(m.id)}">×</button></span>`).join('') || '<span class="muted">Nenhum motorista.</span>'}</div>
+        <div class="rowx" style="margin-top:0"><input type="text" placeholder="Nome do motorista" maxlength="80" data-anovo="${g.id}" aria-label="Novo motorista em ${esc(g.nome)}" style="flex:1"><button type="button" data-aaddm="${g.id}">Adicionar</button></div>
+        <div class="sub">Usuários com acesso (${us.length})</div>
+        <div class="chips">${us.map(u=>`<span class="chip">${esc(nomeU(u))}${u===uid?' (você)':''}<button title="Tirar acesso" aria-label="Tirar acesso de ${esc(nomeU(u))}" data-adelu="${u}" data-grupo="${g.id}">×</button></span>`).join('') || '<span class="muted">Ninguém ainda.</span>'}</div>
+        ${fora.length ? `<div class="rowx" style="margin-top:0"><select data-asel="${g.id}" aria-label="Usuário para dar acesso" style="flex:1"><option value="">Escolher usuário…</option>${fora.map(u=>`<option value="${u.user_id}">${esc(u.nome+' '+u.sobrenome)}${u.email?' – '+esc(u.email):''}</option>`).join('')}</select><button type="button" data-aaddu="${g.id}">Dar acesso</button></div>` : '<div class="muted">Todos os usuários já têm acesso.</div>'}
+      </div>`; }).join('') : '<div class="card"><div class="empty">Nenhum grupo ainda. Crie o primeiro acima.</div></div>';
+    $('aUsuarios').innerHTML = usuarios.length ? usuarios.map(u=>{
+      const gs = membros.filter(x=>x.user_id===u.user_id).map(x=>grupoNome(x.grupo_id)).filter(Boolean);
+      return `<div class="urow"><div><b>${esc(u.nome+' '+u.sobrenome)}</b>${u.user_id===uid?' <span class="por">(você, admin)</span>':''}<div class="por">${esc(u.email||'')}</div></div><div class="por" style="text-align:right">${gs.length?esc(gs.join(', ')):'sem grupo'}</div></div>`; }).join('')
+      : '<div class="empty">Nenhum usuário cadastrado.</div>';
+  }
+  $('aGrupoAdd').addEventListener('click', async ()=>{
+    const n = $('aGrupoNome').value.trim(); if(!n) return; $('aMsg').textContent = '';
+    if(grupos.some(g=>g.nome.toLowerCase()===n.toLowerCase())){ $('aMsg').textContent = 'Já existe um grupo com esse nome.'; return; }
+    const { error } = await sb.from('grupos').insert({ nome: n }); if(error) return aErro(error);
+    $('aGrupoNome').value = ''; recarregarAdmin();
+  });
+  $('aGrupoNome').addEventListener('keydown', ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); $('aGrupoAdd').click(); } });
+  async function addMotorista(gid){
+    const inp = document.querySelector(`[data-anovo="${gid}"]`); const n = inp.value.trim(); if(!n) return; $('aMsg').textContent = '';
+    if(motoristas.some(m=>m.grupo_id===gid && m.nome.toLowerCase()===n.toLowerCase())){ inp.select(); return; }
+    inp.value = '';
+    const { error } = await sb.from('motoristas').insert({ grupo_id: gid, nome: n }); if(error) return aErro(error);
+    recarregarAdmin();
+  }
+  function confirma(t, txt, fn){
+    if(t.dataset.ok){ fn(); return; }
+    const old = t.textContent; t.dataset.ok = '1'; t.textContent = txt;
+    setTimeout(()=>{ if(t.isConnected){ t.textContent = old; delete t.dataset.ok; } }, 3000);
+  }
+  $('aGrupos').addEventListener('keydown', ev=>{ const g = ev.target.dataset.anovo; if(g && ev.key==='Enter'){ ev.preventDefault(); addMotorista(g); } });
+  $('aGrupos').addEventListener('click', async ev=>{
+    const t = ev.target.closest('button'); if(!t) return; const d = t.dataset; $('aMsg').textContent = '';
+    if(d.aaddm) return addMotorista(d.aaddm);
+    if(d.aaddu){ const sel = document.querySelector(`[data-asel="${d.aaddu}"]`); if(!sel.value) return;
+      const { error } = await sb.from('grupo_membros').insert({ grupo_id: d.aaddu, user_id: sel.value }); if(error) return aErro(error); return recarregarAdmin(); }
+    if(d.adelu) return confirma(t, '?', async ()=>{ const { error } = await sb.from('grupo_membros').delete().eq('grupo_id', d.grupo).eq('user_id', d.adelu); if(error) return aErro(error); recarregarAdmin(); });
+    if(d.adelm) return confirma(t, '✓?', async ()=>{ const { error } = await sb.from('motoristas').delete().eq('id', d.adelm); if(error) return aErro(error); recarregarAdmin(); });
+    if(d.adelg){ const g = grupos.find(x=>x.id===d.adelg); const n = motoristas.filter(m=>m.grupo_id===d.adelg).length;
+      return confirma(t, n ? `excluir ${n} motorista(s) também?` : 'confirmar?', async ()=>{ const { error } = await sb.from('grupos').delete().eq('id', d.adelg); if(error) return aErro(error); recarregarAdmin(); }); }
+    if(d.aren){ const g = grupos.find(x=>x.id===d.aren); const card = t.closest('.gcard'); const h = card.querySelector('h3');
+      h.innerHTML = `<span class="rowx" style="margin:0"><input type="text" value="${esc(g.nome)}" maxlength="60" id="aRenInp" style="flex:1"><button type="button" id="aRenOk">Salvar</button></span>`;
+      const inp = $('aRenInp'); inp.focus(); inp.select();
+      const salvar = async ()=>{ const n = inp.value.trim(); if(!n || n===g.nome){ renderAdmin(); return; } const { error } = await sb.from('grupos').update({ nome: n }).eq('id', g.id); if(error) return aErro(error); recarregarAdmin(); };
+      $('aRenOk').onclick = salvar; inp.onkeydown = e=>{ if(e.key==='Enter'){ e.preventDefault(); salvar(); } if(e.key==='Escape') renderAdmin(); };
+    }
+  });
+
   // ---------- painel ----------
   let pModo = 'h';
   const fmtHh = min => fmtH(Math.round(min)) + 'h';
@@ -837,12 +1008,13 @@
     const act = document.activeElement;
     if(act && act.closest && act.closest('#pesList')) return;
     $('pesList').innerHTML = cfg.pessoas.length
-      ? '<div class="pes pesH"><span>Nome</span><span>Hora 100%</span><span>Hora 50%</span><span></span></div>' +
-        cfg.pessoas.map(p=>`<div class="pes"><span class="nm">${esc(p.nome)}</span>
+      ? '<div class="pes pesH"><span>Motorista</span><span>Hora 100%</span><span>Hora 50%</span><span></span></div>' +
+        cfg.pessoas.map(p=>`<div class="pes"><span class="nm">${esc(p.nome)}${p.grupo?`<br><span class="por">${esc(p.grupo)}</span>`:''}</span>
           <input type="number" step="0.01" min="0" inputmode="decimal" placeholder="padrão" data-pv="v100" data-pid="${esc(p.id)}" value="${esc(p.v100||'')}">
           <input type="number" step="0.01" min="0" inputmode="decimal" placeholder="padrão" data-pv="v50" data-pid="${esc(p.id)}" value="${esc(p.v50||'')}">
-          <button class="x danger" data-pdel="${esc(p.id)}">remover</button></div>`).join('')
-      : '<div class="muted">Nenhuma pessoa cadastrada.</div>';
+          <span></span></div>`).join('')
+      : '<div class="muted">' + (souAdmin ? 'Nenhum motorista cadastrado. Cadastre na aba Admin.' : 'Nenhum motorista liberado para você ainda.') + '</div>';
+    $('motInfo').textContent = souAdmin ? 'Os motoristas são cadastrados na aba Admin.' : 'Os motoristas são liberados pelo administrador.';
   }
   function renderHol(){
     const y = new Date().getFullYear();
@@ -906,7 +1078,7 @@
     if(parse(fim) - parse(ini) > 45*864e5){ $('msg').textContent = 'Período maior que 45 dias, confira as datas.'; return; }
     let e;
     if(editId){ e = entries.find(x=>x.id===editId); if(e){ e.ini = ini; e.fim = fim; e.pessoa = pessoa; } cancelEdit(); }
-    else { e = {id:newId(), ini, fim, pessoa}; entries.push(e); }
+    else { e = {id:newId(), ini, fim, pessoa, dono:uid}; entries.push(e); }
     $('msg').textContent = '';
     $('filtro').value = ini.slice(0,7);
     $('fIni').value = ''; $('fFim').value = '';
@@ -918,7 +1090,7 @@
   $('lista').addEventListener('click', ev=>{
     const t = ev.target, d = t.dataset.del, ed = t.dataset.ed;
     if(d){
-      if(t.dataset.ok){ entries = entries.filter(x=>x.id!==d); render(); delEntry(d); }
+      if(t.dataset.ok){ const ex = entries.find(x=>x.id===d); entries = entries.filter(x=>x.id!==d); render(); delEntry(d, ex && ex.dono); }
       else { t.dataset.ok = '1'; t.textContent = 'confirmar?'; setTimeout(()=>{ if(t.isConnected){ t.textContent='excluir'; delete t.dataset.ok; } }, 3000); }
     }
     if(ed){
@@ -942,27 +1114,12 @@
   [['cIni','ini'],['cFim','fim']].forEach(([id,k])=>$(id).addEventListener('input', ()=>{ if($(id).value){ cfg[k] = $(id).value; saveCfg(); render(); } }));
   ['d6','d0','dF'].forEach(k=>$(k).addEventListener('change', ()=>{ cfg[k] = $(k).checked; saveCfg(); render(); }));
   ['h100i','h100f'].forEach(k=>$(k).addEventListener('input', ()=>{ cfg[k] = $(k).value; saveCfg(); render(); }));
-  function addPessoa(){
-    const n = $('pNome').value.trim(); if(!n) return;
-    if(cfg.pessoas.some(p=>p.nome.toLowerCase()===n.toLowerCase())){ $('pNome').select(); return; }
-    const p = {id:newId(), nome:n, v100:'', v50:''};
-    cfg.pessoas = cfg.pessoas.concat([p]); $('pNome').value='';
-    if(cfg.pessoas.length===1){ lastPessoa = p.id; }
-    saveCfg(); render();
-  }
-  $('btnPes').addEventListener('click', addPessoa);
-  $('pNome').addEventListener('keydown', ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); addPessoa(); } });
   $('pesList').addEventListener('input', ev=>{
     const t = ev.target, id = t.dataset.pid; if(!id) return;
     cfg.pessoas = cfg.pessoas.map(p=>p.id===id ? Object.assign({}, p, {[t.dataset.pv]: t.value}) : p);
     saveCfg(); renderRel(meses()); 
   });
   $('pesList').addEventListener('focusout', ()=>setTimeout(()=>{ if(!document.activeElement.closest('#pesList')) render(); },0));
-  $('pesList').addEventListener('click', ev=>{
-    const t = ev.target, id = t.dataset.pdel; if(!id) return;
-    if(t.dataset.ok){ cfg.pessoas = cfg.pessoas.filter(p=>p.id!==id); saveCfg(); t.blur(); render(); }
-    else { t.dataset.ok='1'; t.textContent='confirmar?'; setTimeout(()=>{ if(t.isConnected){ t.textContent='remover'; delete t.dataset.ok; } },3000); }
-  });
   $('btnHol').addEventListener('click', ()=>{ const d = $('hData').value; if(!d) return; if(!cfg.extras.some(h=>h.data===d)) cfg.extras = cfg.extras.concat([{data:d}]); $('hData').value=''; saveCfg(); render(); });
   $('holList').addEventListener('click', ev=>{ const d = ev.target.dataset.hdel; if(d){ cfg.extras = cfg.extras.filter(h=>h.data!==d); saveCfg(); render(); } });
 
@@ -996,7 +1153,9 @@
   // ---------- abas ----------
   function showTab(t){
     document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.tab===t));
-    ['lancar','painel','rel','config'].forEach(p=>$('pane-'+p).hidden = p!==t);
+    if(t==='admin' && !souAdmin) t = 'lancar';
+    ['lancar','painel','rel','config','admin'].forEach(p=>$('pane-'+p).hidden = p!==t);
+    if(t==='admin') renderAdmin();
     if(t==='painel') renderPainel();
     if(t==='rel'){ $('relMes').value = $('filtro').value; renderRel(meses()); }
     window.scrollTo(0,0);
