@@ -467,11 +467,11 @@
   const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storage: armazemApp } }) : null;
   let uid = null;
   let souAdmin = false, motoristas = [], grupos = [], perfis = {}, membros = [], todosPerfis = [], meusPapeis = {};
-  const PAPEIS = {ver:'Só ver lançamentos', lancar:'Lançar horas', gerenciar:'Lançar e cadastrar motoristas'};
+  const PAPEIS = {ver:'Só ver lançamentos', lancar:'Lançar horas', cadastrar:'Só cadastrar motoristas', gerenciar:'Lançar e cadastrar motoristas'};
   const podeLancarGrupo = gid => souAdmin || ['lancar','gerenciar'].includes(meusPapeis[gid]);
-  const gerenciaGrupo = gid => souAdmin || meusPapeis[gid]==='gerenciar';
-  const gerenteDeAlgum = () => souAdmin || Object.values(meusPapeis).includes('gerenciar');
-  const soConsulta = () => !souAdmin && Object.keys(meusPapeis).length>0 && !Object.values(meusPapeis).some(p=>p!=='ver');
+  const gerenciaGrupo = gid => souAdmin || ['gerenciar','cadastrar'].includes(meusPapeis[gid]);
+  const gerenteDeAlgum = () => souAdmin || Object.values(meusPapeis).some(p=>['gerenciar','cadastrar'].includes(p));
+  const soConsulta = () => !souAdmin && Object.keys(meusPapeis).length>0 && !Object.values(meusPapeis).some(p=>['lancar','gerenciar'].includes(p));
   const nomePerfil = id => { const p = perfis[id]; return p ? (p.nome + ' ' + p.sobrenome).trim() : ''; };
   const grupoNome = gid => { const g = grupos.find(x=>x.id===gid); return g ? g.nome : ''; };
   // monta cfg.pessoas a partir dos motoristas liberados, mantendo os valores de hora do usuário
@@ -881,7 +881,7 @@
         ${fora.length ? `<div class="rowx" style="margin-top:6px;flex-wrap:wrap"><select data-asel="${g.id}" aria-label="Usuário para dar acesso" style="flex:2;min-width:160px"><option value="">Escolher usuário…</option>${fora.map(u=>`<option value="${u.user_id}">${esc(u.nome+' '+u.sobrenome)}${u.email?' – '+esc(u.email):''}</option>`).join('')}</select><select data-anovopapel="${g.id}" aria-label="Permissão" style="flex:1;min-width:140px">${Object.entries(PAPEIS).map(([k,v])=>`<option value="${k}" ${k==='lancar'?'selected':''}>${v}</option>`).join('')}</select><button type="button" data-aaddu="${g.id}">Dar acesso</button></div>` : '<div class="muted">Todos os usuários já têm acesso.</div>'}` : ''}
       </div>`; }).join('') : '<div class="card"><div class="empty">' + (souAdmin ? 'Nenhum grupo ainda. Crie o primeiro acima.' : 'Nenhum grupo para gerenciar.') + '</div></div>';
     $('aUsuarios').innerHTML = usuarios.length ? usuarios.map(u=>{
-      const gs = membros.filter(x=>x.user_id===u.user_id).map(x=>grupoNome(x.grupo_id) + (x.papel==='ver'?' (só ver)':x.papel==='gerenciar'?' (cadastra)':'')).filter(Boolean);
+      const gs = membros.filter(x=>x.user_id===u.user_id).map(x=>grupoNome(x.grupo_id) + (x.papel==='ver'?' (só ver)':x.papel==='gerenciar'?' (lança e cadastra)':x.papel==='cadastrar'?' (só cadastra)':'')).filter(Boolean);
       return `<div class="urow"><div><b>${esc(u.nome+' '+u.sobrenome)}</b>${u.user_id===uid?' <span class="por">(você, admin)</span>':''}<div class="por">${esc(u.email||'')}</div></div><div class="por" style="text-align:right">${gs.length?esc(gs.join(', ')):'sem grupo'}</div></div>`; }).join('')
       : '<div class="empty">Nenhum usuário cadastrado.</div>';
   }
