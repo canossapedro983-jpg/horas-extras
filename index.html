@@ -105,6 +105,7 @@
   .sub{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-top:10px}
   .urow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
   .urow:first-child{border-top:none}
+  .selo{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--accent);color:var(--on-accent);vertical-align:1px;margin-left:4px}
   .por{font-size:11px;color:var(--muted)}
   /* painel */
   .filtros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px}
@@ -368,6 +369,7 @@
     <div id="aGrupos"></div>
     <div class="card" id="aUsuariosCard">
       <div class="h2">Usuários</div>
+      <div class="muted" style="margin:-4px 0 6px">Administradores fazem tudo: criam grupos, cadastram motoristas, dão acesso e permissões e podem tornar outras pessoas administradoras. Ninguém pode tirar o dono.</div>
       <div id="aUsuarios"></div>
     </div>
     <p class="legal">Valores estimados com base nas regras e nos valores que você configurou. Confira antes de usar para pagamento.</p>
@@ -501,7 +503,7 @@
   } : undefined;
   const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storage: armazemApp } }) : null;
   let uid = null;
-  let souAdmin = false, motoristas = [], grupos = [], perfis = {}, membros = [], todosPerfis = [], meusPapeis = {};
+  let souAdmin = false, admins = [], motoristas = [], grupos = [], perfis = {}, membros = [], todosPerfis = [], meusPapeis = {};
   const PAPEIS = {ver:'Só ver lançamentos', lancar:'Lançar horas', cadastrar:'Só cadastrar motoristas', gerenciar:'Lançar e cadastrar motoristas'};
   const podeLancarGrupo = gid => souAdmin || ['lancar','gerenciar'].includes(meusPapeis[gid]);
   const gerenciaGrupo = gid => souAdmin || ['gerenciar','cadastrar'].includes(meusPapeis[gid]);
@@ -573,19 +575,20 @@
     if(carregando || !uid) return; carregando = true;
     const quem = uid;
     setSync('carregando…');
-    const [c, l, ad, mo, gr, pf, gm] = await Promise.all([
+    const [c, l, ad, mo, gr, pf, gm, adm] = await Promise.all([
       sb.from('config').select('data').maybeSingle(),
       sb.from('lancamentos').select('id,ini,fim,pessoa,user_id').order('ini', {ascending:false}).limit(5000),
       sb.rpc('is_admin'),
       sb.from('motoristas').select('id,nome,grupo_id'),
       sb.from('grupos').select('id,nome').order('nome'),
       sb.from('profiles').select('user_id,nome,sobrenome,email'),
-      sb.from('grupo_membros').select('grupo_id,user_id,papel')
+      sb.from('grupo_membros').select('grupo_id,user_id,papel'),
+      sb.from('admins').select('user_id,dono')
     ]);
     carregando = false;
     if(quem !== uid) return;
     if(c.error || l.error || mo.error || gr.error){ setSync('sem conexão – mostrando cópia salva','bad'); return; }
-    souAdmin = !!ad.data; motoristas = mo.data||[]; grupos = gr.data||[];
+    souAdmin = !!ad.data; admins = (adm && !adm.error && adm.data) || []; motoristas = mo.data||[]; grupos = gr.data||[];
     perfis = {}; (pf.data||[]).forEach(p=>{ perfis[p.user_id] = p; }); todosPerfis = pf.data||[];
     membros = gm.data||[]; meusPapeis = {}; membros.filter(x=>x.user_id===uid).forEach(x=>{ meusPapeis[x.grupo_id] = x.papel; });
     $('tabAdmin').hidden = !gerenteDeAlgum(); $('tabAdmin').textContent = souAdmin ? 'Admin' : 'Grupos';
@@ -699,7 +702,7 @@
     if($('exConf').value.trim().toUpperCase()!=='EXCLUIR') return;
     $('btnExcluirOk').disabled = true; $('exMsg').textContent = 'Excluindo…';
     const { error } = await sb.rpc('excluir_minha_conta');
-    if(error){ $('exMsg').textContent = /administrador/i.test(error.message) ? 'O administrador não pode excluir a própria conta pelo app.' : traduz(error.message); $('btnExcluirOk').disabled = false; return; }
+    if(error){ $('exMsg').textContent = /dono/i.test(error.message) ? 'O dono do app não pode excluir a própria conta pelo app.' : traduz(error.message); $('btnExcluirOk').disabled = false; return; }
     try{ Object.keys(localStorage).filter(k=>k.startsWith('calc-horas-extras')).forEach(k=>localStorage.removeItem(k)); }catch(e){}
     try{ if(window.Android && window.Android.apagarSessao) window.Android.apagarSessao(); }catch(e){}
     await sb.auth.signOut().catch(()=>{});
@@ -903,7 +906,8 @@
   }
   function aErro(e){ console.error(e); $('aMsg').textContent = 'Erro: ' + (e.message||e) + '. Tente de novo.'; }
   async function recarregarAdmin(){
-    const [mo, gr, pf] = await Promise.all([ sb.from('motoristas').select('id,nome,grupo_id'), sb.from('grupos').select('id,nome').order('nome'), sb.from('profiles').select('user_id,nome,sobrenome,email') ]);
+    const [mo, gr, pf, adm] = await Promise.all([ sb.from('motoristas').select('id,nome,grupo_id'), sb.from('grupos').select('id,nome').order('nome'), sb.from('profiles').select('user_id,nome,sobrenome,email'), sb.from('admins').select('user_id,dono') ]);
+    if(!adm.error) admins = adm.data||[];
     if(!mo.error) motoristas = mo.data||[]; if(!gr.error) grupos = gr.data||[];
     if(!pf.error){ perfis = {}; pf.data.forEach(p=>{ perfis[p.user_id] = p; }); todosPerfis = pf.data; }
     await carregarAdmin(); aplicarMotoristas(); saveCfg(); render(); renderAdmin();
@@ -931,9 +935,22 @@
       </div>`; }).join('') : '<div class="card"><div class="empty">' + (souAdmin ? 'Nenhum grupo ainda. Crie o primeiro acima.' : 'Nenhum grupo para gerenciar.') + '</div></div>';
     $('aUsuarios').innerHTML = usuarios.length ? usuarios.map(u=>{
       const gs = membros.filter(x=>x.user_id===u.user_id).map(x=>grupoNome(x.grupo_id) + (x.papel==='ver'?' (só ver)':x.papel==='gerenciar'?' (lança e cadastra)':x.papel==='cadastrar'?' (só cadastra)':'')).filter(Boolean);
-      return `<div class="urow"><div><b>${esc(u.nome+' '+u.sobrenome)}</b>${u.user_id===uid?' <span class="por">(você, admin)</span>':''}<div class="por">${esc(u.email||'')}</div></div><div class="por" style="text-align:right">${gs.length?esc(gs.join(', ')):'sem grupo'}</div></div>`; }).join('')
+      const a = admins.find(x=>x.user_id===u.user_id); const nm = esc(u.nome+' '+u.sobrenome);
+      const selo = a ? ` <span class="selo">${a.dono?'dono':'admin'}</span>` : '';
+      const btn = (a && a.dono) || u.user_id===uid ? '' : a
+        ? `<button type="button" class="x danger" data-aadm="${u.user_id}" data-op="del" aria-label="Tirar administrador de ${nm}">tirar admin</button>`
+        : `<button type="button" class="x" data-aadm="${u.user_id}" data-op="add" aria-label="Tornar ${nm} administrador">tornar admin</button>`;
+      return `<div class="urow"><div><b>${nm}</b>${selo}${u.user_id===uid?' <span class="por">(você)</span>':''}<div class="por">${esc(u.email||'')}</div></div><div class="por" style="text-align:right">${a?'vê e faz tudo':(gs.length?esc(gs.join(', ')):'sem grupo')}${btn?'<div>'+btn+'</div>':''}</div></div>`; }).join('')
       : '<div class="empty">Nenhum usuário cadastrado.</div>';
   }
+  $('aUsuarios').addEventListener('click', async ev=>{
+    const t = ev.target.closest('button[data-aadm]'); if(!t) return; $('aMsg').textContent = '';
+    const id = t.dataset.aadm, p = perfis[id]||{}, nome = (p.nome||'')+' '+(p.sobrenome||'');
+    if(t.dataset.op==='add') confirma(t, 'Confirmar: tornar admin', async ()=>{
+      const { error } = await sb.from('admins').insert({ user_id: id }); if(error) return aErro(error); recarregarAdmin(); });
+    else confirma(t, 'Confirmar: tirar admin', async ()=>{
+      const { error } = await sb.from('admins').delete().eq('user_id', id); if(error) return aErro(error); recarregarAdmin(); });
+  });
   $('aGrupoAdd').addEventListener('click', async ()=>{
     const n = $('aGrupoNome').value.trim(); if(!n) return; $('aMsg').textContent = '';
     if(grupos.some(g=>g.nome.toLowerCase()===n.toLowerCase())){ $('aMsg').textContent = 'Já existe um grupo com esse nome.'; return; }
