@@ -117,12 +117,24 @@
   @keyframes chama{to{transform:scale(1.2,1.35)}}
   @keyframes bate{to{transform:scaleY(.85)}}
   @media(prefers-reduced-motion:reduce){.dragao,.dragao *{animation:none!important}}
+  #bobFab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:40;width:62px;height:62px;border-radius:22px;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.4);padding:0}
+  #bobFab[hidden]{display:none}
+  #bobFab:active{transform:scale(.94)}
+  #bob{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0;max-height:80vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.45);transform:translateY(105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
+  #bob.aberto{transform:none;visibility:visible;transition:transform .25s ease}
+  #bob .flog{max-height:38vh}
+  @media(prefers-reduced-motion:reduce){#bob,#bob.aberto{transition:none}}
+  @media(min-width:1340px){
+    #bobFab,#bobFechar{display:none}
+    #bob{left:calc(50% - 660px);right:auto;top:86px;bottom:auto;width:300px;max-height:calc(100vh - 110px);transform:none;visibility:visible;border-radius:12px;box-shadow:none;padding:14px;transition:none}
+    #bob .flog{max-height:calc(100vh - 380px);min-height:120px}
+  }
   .flog{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto;margin-bottom:8px}
   .fm{padding:8px 12px;border-radius:12px;font-size:14px;white-space:pre-wrap;max-width:92%;border:1px solid var(--line)}
   .fm.u{align-self:flex-end;background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
   .fm.a{align-self:flex-start;background:var(--card)}
   .fsug{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-  .fsug button{font-size:13px;padding:6px 10px;border-radius:99px}
+  .fsug button{font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
   .selo{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--accent);color:var(--on-accent);vertical-align:1px;margin-left:4px}
   .por{font-size:11px;color:var(--muted)}
   /* painel */
@@ -222,6 +234,25 @@
   </div>
 
   <div id="telaApp" hidden>
+  <aside id="bob" class="card" aria-label="Bob, assistente de IA">
+
+      <div class="bobhead"><svg class="dragao" id="dragao" viewBox="0 0 72 64" width="64" height="58" role="img" aria-label="Bob, o dragão assistente">
+        <g class="asa"><path d="M12 34 C2 24 2 14 6 8 C12 14 18 20 20 30Z" fill="#2b7a4b"/><path d="M60 34 C70 24 70 14 66 8 C60 14 54 20 52 30Z" fill="#2b7a4b"/></g>
+        <path d="M20 22 L23 8 L31 19Z" fill="#f2b705"/><path d="M52 22 L49 8 L41 19Z" fill="#f2b705"/>
+        <path d="M32 17 L36 9 L40 17Z" fill="#2b7a4b"/>
+        <ellipse cx="36" cy="36" rx="23" ry="20" fill="#3fa564"/>
+        <ellipse cx="36" cy="45" rx="14" ry="9" fill="#bfe8c9"/>
+        <circle cx="31" cy="44" r="1.6" fill="#2b7a4b"/><circle cx="41" cy="44" r="1.6" fill="#2b7a4b"/>
+        <g class="olhos"><ellipse cx="26.5" cy="32" rx="5" ry="5.6" fill="#fff"/><ellipse cx="45.5" cy="32" rx="5" ry="5.6" fill="#fff"/><circle cx="27.5" cy="33" r="2.6" fill="#17202b"/><circle cx="44.5" cy="33" r="2.6" fill="#17202b"/></g>
+        <path d="M30 50.5q6 4 12 0" fill="none" stroke="#2b7a4b" stroke-width="2.2" stroke-linecap="round"/>
+        <path class="fogo" d="M60 50 C66 46 68 52 64 57 C62 55 62 58 59 59 C60 55 58 53 60 50Z" fill="#f28c28"/>
+      </svg><div class="h2" style="margin:0;flex:1">Pergunte ao Bob</div><button type="button" class="x" id="bobFechar" aria-label="Fechar o Bob">Fechar</button></div>
+      <p class="legal" style="text-align:left;margin:0 0 8px">Respostas geradas por IA (Google Gemini) a partir de totais e códigos, sem nomes de pessoas. Podem conter erros: confira os valores. <a href="privacidade.html">Privacidade</a></p>
+      <div id="fLog" role="log" aria-live="polite" class="flog"></div>
+      <div class="fsug" id="fSug"></div>
+      <form id="fForm" class="rowx"><input id="fQ" type="text" maxlength="500" autocomplete="off" placeholder="Ex.: quanto o M1 fez em novembro?" aria-label="Pergunta ao Bob" style="flex:1"><button type="submit" class="primary" id="fEnv">Enviar</button></form>
+    </aside>
+  <button type="button" id="bobFab" aria-label="Abrir o Bob, assistente de IA" aria-expanded="false" aria-controls="bob"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/><path d="M12 8.5v5M9.5 11h5"/></svg></button>
   <div class="card" id="cardInstalar" hidden>
     <div style="display:flex;gap:12px;align-items:center">
       <img src="icons/icon-192.png" alt="" width="44" height="44" style="border-radius:10px">
@@ -321,23 +352,6 @@
     <div class="card">
       <div class="h2">Maiores lançamentos</div>
       <div id="pMaiores"></div>
-    </div>
-    <div class="card" id="fin">
-      <div class="bobhead"><svg class="dragao" id="dragao" viewBox="0 0 72 64" width="64" height="58" role="img" aria-label="Bob, o dragão assistente">
-        <g class="asa"><path d="M12 34 C2 24 2 14 6 8 C12 14 18 20 20 30Z" fill="#2b7a4b"/><path d="M60 34 C70 24 70 14 66 8 C60 14 54 20 52 30Z" fill="#2b7a4b"/></g>
-        <path d="M20 22 L23 8 L31 19Z" fill="#f2b705"/><path d="M52 22 L49 8 L41 19Z" fill="#f2b705"/>
-        <path d="M32 17 L36 9 L40 17Z" fill="#2b7a4b"/>
-        <ellipse cx="36" cy="36" rx="23" ry="20" fill="#3fa564"/>
-        <ellipse cx="36" cy="45" rx="14" ry="9" fill="#bfe8c9"/>
-        <circle cx="31" cy="44" r="1.6" fill="#2b7a4b"/><circle cx="41" cy="44" r="1.6" fill="#2b7a4b"/>
-        <g class="olhos"><ellipse cx="26.5" cy="32" rx="5" ry="5.6" fill="#fff"/><ellipse cx="45.5" cy="32" rx="5" ry="5.6" fill="#fff"/><circle cx="27.5" cy="33" r="2.6" fill="#17202b"/><circle cx="44.5" cy="33" r="2.6" fill="#17202b"/></g>
-        <path d="M30 50.5q6 4 12 0" fill="none" stroke="#2b7a4b" stroke-width="2.2" stroke-linecap="round"/>
-        <path class="fogo" d="M60 50 C66 46 68 52 64 57 C62 55 62 58 59 59 C60 55 58 53 60 50Z" fill="#f28c28"/>
-      </svg><div class="h2" style="margin:0">Pergunte ao Bob</div></div>
-      <p class="legal" style="text-align:left;margin:0 0 8px">Respostas geradas por IA (Google Gemini) a partir de totais e códigos, sem nomes de pessoas. Podem conter erros: confira os valores. <a href="privacidade.html">Privacidade</a></p>
-      <div id="fLog" role="log" aria-live="polite" class="flog"></div>
-      <div class="fsug" id="fSug"></div>
-      <form id="fForm" class="rowx"><input id="fQ" type="text" maxlength="500" autocomplete="off" placeholder="Ex.: quanto o M1 fez em novembro?" aria-label="Pergunta ao Bob" style="flex:1"><button type="submit" class="primary" id="fEnv">Enviar</button></form>
     </div>
   </div>
 
@@ -1024,6 +1038,13 @@
   $('fForm').addEventListener('submit', ev=>{ ev.preventDefault(); fPergunta($('fQ').value); });
   $('fSug').innerHTML = ['Quanto gastei de hora extra este mês?','Quem fez mais horas?','Compare com o mês passado','Qual a média por mês?'].map(t=>`<button type="button" class="x">${t}</button>`).join('');
   $('fSug').addEventListener('click', ev=>{ const b = ev.target.closest('button'); if(b) fPergunta(b.textContent); });
+  (() => {
+    const bob = $('bob'), fab = $('bobFab');
+    const abre = v => { bob.classList.toggle('aberto', v); fab.hidden = v; fab.setAttribute('aria-expanded', String(v)); if(v) $('fQ').focus({preventScroll:true}); else if(document.activeElement && bob.contains(document.activeElement)) fab.focus(); };
+    fab.addEventListener('click', ()=>abre(true));
+    $('bobFechar').addEventListener('click', ()=>abre(false));
+    document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && bob.classList.contains('aberto')) abre(false); });
+  })();
   fMsg('Oi! Sou o Bob. Pergunte sobre as horas extras e os valores.','a');
   $('aGrupoAdd').addEventListener('click', async ()=>{
     const n = $('aGrupoNome').value.trim(); if(!n) return; $('aMsg').textContent = '';
