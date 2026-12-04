@@ -105,6 +105,18 @@
   .sub{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-top:10px}
   .urow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
   .urow:first-child{border-top:none}
+  .bobhead{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+  .dragao{flex:none;display:block}
+  .dragao .olhos{transform-box:fill-box;transform-origin:center;animation:pisca 4.5s infinite}
+  .dragao .fogo{opacity:0;transform-box:fill-box;transform-origin:bottom}
+  .dragao.pensa{animation:pula .45s ease-in-out infinite alternate}
+  .dragao.pensa .fogo{opacity:1;animation:chama .35s ease-in-out infinite alternate}
+  .dragao.pensa .asa{transform-box:fill-box;transform-origin:center;animation:bate .4s ease-in-out infinite alternate}
+  @keyframes pisca{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+  @keyframes pula{to{transform:translateY(-4px)}}
+  @keyframes chama{to{transform:scale(1.2,1.35)}}
+  @keyframes bate{to{transform:scaleY(.85)}}
+  @media(prefers-reduced-motion:reduce){.dragao,.dragao *{animation:none!important}}
   .flog{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto;margin-bottom:8px}
   .fm{padding:8px 12px;border-radius:12px;font-size:14px;white-space:pre-wrap;max-width:92%;border:1px solid var(--line)}
   .fm.u{align-self:flex-end;background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
@@ -311,7 +323,17 @@
       <div id="pMaiores"></div>
     </div>
     <div class="card" id="fin">
-      <div class="h2" style="margin:0 0 4px">Pergunte ao Bob</div>
+      <div class="bobhead"><svg class="dragao" id="dragao" viewBox="0 0 72 64" width="64" height="58" role="img" aria-label="Bob, o dragão assistente">
+        <g class="asa"><path d="M12 34 C2 24 2 14 6 8 C12 14 18 20 20 30Z" fill="#2b7a4b"/><path d="M60 34 C70 24 70 14 66 8 C60 14 54 20 52 30Z" fill="#2b7a4b"/></g>
+        <path d="M20 22 L23 8 L31 19Z" fill="#f2b705"/><path d="M52 22 L49 8 L41 19Z" fill="#f2b705"/>
+        <path d="M32 17 L36 9 L40 17Z" fill="#2b7a4b"/>
+        <ellipse cx="36" cy="36" rx="23" ry="20" fill="#3fa564"/>
+        <ellipse cx="36" cy="45" rx="14" ry="9" fill="#bfe8c9"/>
+        <circle cx="31" cy="44" r="1.6" fill="#2b7a4b"/><circle cx="41" cy="44" r="1.6" fill="#2b7a4b"/>
+        <g class="olhos"><ellipse cx="26.5" cy="32" rx="5" ry="5.6" fill="#fff"/><ellipse cx="45.5" cy="32" rx="5" ry="5.6" fill="#fff"/><circle cx="27.5" cy="33" r="2.6" fill="#17202b"/><circle cx="44.5" cy="33" r="2.6" fill="#17202b"/></g>
+        <path d="M30 50.5q6 4 12 0" fill="none" stroke="#2b7a4b" stroke-width="2.2" stroke-linecap="round"/>
+        <path class="fogo" d="M60 50 C66 46 68 52 64 57 C62 55 62 58 59 59 C60 55 58 53 60 50Z" fill="#f28c28"/>
+      </svg><div class="h2" style="margin:0">Pergunte ao Bob</div></div>
       <p class="legal" style="text-align:left;margin:0 0 8px">Respostas geradas por IA (Google Gemini) a partir de totais e códigos, sem nomes de pessoas. Podem conter erros: confira os valores. <a href="privacidade.html">Privacidade</a></p>
       <div id="fLog" role="log" aria-live="polite" class="flog"></div>
       <div class="fsug" id="fSug"></div>
@@ -985,7 +1007,7 @@
   function fVolta(t){ return t.replace(/\bM(\d+)\b/g, (x)=>{ const e = Object.entries(fCod).find(([,v])=>v===x); return e && e[0]!=='-' ? nomeDe(e[0]) : x; }); }
   async function fPergunta(q){
     q = String(q||'').trim(); if(!q) return; fMsg(q,'u'); $('fQ').value = ''; $('fEnv').disabled = true;
-    const w = fMsg('Pensando…','a'); w.style.color = 'var(--muted)';
+    const w = fMsg('Pensando…','a'); w.style.color = 'var(--muted)'; $('dragao').classList.add('pensa');
     try{
       if(!entries.length){ w.textContent = 'Ainda não há lançamentos para eu analisar.'; w.style.color = ''; return; }
       const { data:{ session } } = await sb.auth.getSession(); if(!session) throw new Error('faça login de novo');
@@ -997,7 +1019,7 @@
       FH.push({role:'user',content:q},{role:'assistant',content:j.resposta});
       w.textContent = fVolta(j.resposta); w.style.color = '';
     }catch(e){ w.textContent = 'Não consegui responder agora (' + (e.name==='TimeoutError' ? 'a IA demorou demais' : (e.message||e)) + ').'; w.style.color = ''; }
-    finally{ $('fEnv').disabled = false; $('fLog').scrollTop = 1e9; }
+    finally{ $('dragao').classList.remove('pensa'); $('fEnv').disabled = false; $('fLog').scrollTop = 1e9; }
   }
   $('fForm').addEventListener('submit', ev=>{ ev.preventDefault(); fPergunta($('fQ').value); });
   $('fSug').innerHTML = ['Quanto gastei de hora extra este mês?','Quem fez mais horas?','Compare com o mês passado','Qual a média por mês?'].map(t=>`<button type="button" class="x">${t}</button>`).join('');

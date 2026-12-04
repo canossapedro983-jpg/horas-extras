@@ -1,5 +1,5 @@
 // Service worker: deixa o app abrir mesmo sem internet (os dados vêm do cache salvo no aparelho).
-const CACHE = 'horas-extras-v13';
+const CACHE = 'horas-extras-v14';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js'];
 
