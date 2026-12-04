@@ -439,7 +439,7 @@
         <label>Valor hora 100% (R$)<input type="number" id="v100" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
         <label>Valor hora 50% (R$)<input type="number" id="v50" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
       </div>
-      <div class="muted" style="margin-top:6px">O valor 50% se preenche sozinho (metade do 100%), mas pode alterar.</div>
+      <div class="muted" style="margin-top:6px">Os dois valores são definidos por você.</div>
     </div>
 
     <div class="card">
@@ -1300,7 +1300,6 @@
   // ---------- eventos: config ----------
   $('v100').addEventListener('input', ()=>{
     cfg.v100 = $('v100').value;
-    if(!cfg.v50manual){ const v = parseFloat(cfg.v100); cfg.v50 = v ? (v*0.5).toFixed(2) : ''; $('v50').value = cfg.v50; }
     saveCfg(); render();
   });
   $('v50').addEventListener('input', ()=>{ cfg.v50 = $('v50').value; cfg.v50manual = cfg.v50 !== ''; saveCfg(); render(); });
