@@ -311,11 +311,11 @@
       <div id="pMaiores"></div>
     </div>
     <div class="card" id="fin">
-      <div class="h2" style="margin:0 0 4px">Pergunte ao Fin</div>
+      <div class="h2" style="margin:0 0 4px">Pergunte ao Bob</div>
       <p class="legal" style="text-align:left;margin:0 0 8px">Respostas geradas por IA (Google Gemini) a partir de totais e códigos, sem nomes de pessoas. Podem conter erros: confira os valores. <a href="privacidade.html">Privacidade</a></p>
       <div id="fLog" role="log" aria-live="polite" class="flog"></div>
       <div class="fsug" id="fSug"></div>
-      <form id="fForm" class="rowx"><input id="fQ" type="text" maxlength="500" autocomplete="off" placeholder="Ex.: quanto o M1 fez em novembro?" aria-label="Pergunta ao Fin" style="flex:1"><button type="submit" class="primary" id="fEnv">Enviar</button></form>
+      <form id="fForm" class="rowx"><input id="fQ" type="text" maxlength="500" autocomplete="off" placeholder="Ex.: quanto o M1 fez em novembro?" aria-label="Pergunta ao Bob" style="flex:1"><button type="submit" class="primary" id="fEnv">Enviar</button></form>
     </div>
   </div>
 
@@ -965,7 +965,7 @@
       const { error } = await sb.from('admins').delete().eq('user_id', id); if(error) return aErro(error); recarregarAdmin(); });
   });
 
-  // ---------- Fin (IA) ----------
+  // ---------- Bob (IA) ----------
   const FH = []; let fCod = {};
   function fContexto(){
     fCod = {}; let n = 0; const cod = id => { const k = id||'-'; if(!fCod[k]) fCod[k] = id ? 'M'+(++n) : 'Sem motorista'; return fCod[k]; };
@@ -1002,7 +1002,7 @@
   $('fForm').addEventListener('submit', ev=>{ ev.preventDefault(); fPergunta($('fQ').value); });
   $('fSug').innerHTML = ['Quanto gastei de hora extra este mês?','Quem fez mais horas?','Compare com o mês passado','Qual a média por mês?'].map(t=>`<button type="button" class="x">${t}</button>`).join('');
   $('fSug').addEventListener('click', ev=>{ const b = ev.target.closest('button'); if(b) fPergunta(b.textContent); });
-  fMsg('Oi! Sou o Fin. Pergunte sobre as horas extras e os valores.','a');
+  fMsg('Oi! Sou o Bob. Pergunte sobre as horas extras e os valores.','a');
   $('aGrupoAdd').addEventListener('click', async ()=>{
     const n = $('aGrupoNome').value.trim(); if(!n) return; $('aMsg').textContent = '';
     if(grupos.some(g=>g.nome.toLowerCase()===n.toLowerCase())){ $('aMsg').textContent = 'Já existe um grupo com esse nome.'; return; }
