@@ -1017,6 +1017,19 @@
     });
     return { hoje: new Date().toISOString().slice(0,10), valor_hora_100_padrao: +cfg.v100||0, valor_hora_50_padrao: +cfg.v50||0, meses, ultimos_lancamentos: rec.slice(-40) };
   }
+  // troca nomes de motoristas por códigos na pergunta (a IA só conhece M1, M2…)
+  const norm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  function fIda(q){
+    const L = Object.entries(fCod).filter(([id])=>id!=='-').map(([id,c])=>({c, nome:String(nomeDe(id)||'').trim()})).filter(x=>x.nome);
+    const subs = []; // nomes completos primeiro, depois primeiros nomes que não se repetem
+    L.forEach(x=>subs.push([x.nome, x.c]));
+    const pri = {}; L.forEach(x=>{ const f = norm(x.nome.split(/\s+/)[0]); (pri[f] = pri[f]||[]).push(x); });
+    Object.entries(pri).forEach(([f,a])=>{ if(a.length===1 && f.length>1) subs.push([a[0].nome.split(/\s+/)[0], a[0].c]); });
+    subs.sort((a,b)=>b[0].length-a[0].length);
+    let out = q;
+    subs.forEach(([n,c])=>{ const re = new RegExp('(^|[^\\p{L}\\d])'+n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/[aeiou]/gi,m=>m+'[\\u0300-\\u036f]*')+'(?![\\p{L}\\d])','giu'); out = out.normalize('NFD').replace(re,(m,a)=>a+c).normalize('NFC'); });
+    return out;
+  }
   function fMsg(t, k){ const d = document.createElement('div'); d.className = 'fm ' + k; d.textContent = t; $('fLog').appendChild(d); $('fLog').scrollTop = 1e9; return d; }
   function fVolta(t){ return t.replace(/\bM(\d+)\b/g, (x)=>{ const e = Object.entries(fCod).find(([,v])=>v===x); return e && e[0]!=='-' ? nomeDe(e[0]) : x; }); }
   async function fPergunta(q){
@@ -1025,12 +1038,12 @@
     try{
       if(!entries.length){ w.textContent = 'Ainda não há lançamentos para eu analisar.'; w.style.color = ''; return; }
       const { data:{ session } } = await sb.auth.getSession(); if(!session) throw new Error('faça login de novo');
-      const ctx = fContexto();
-      const r = await fetch(SB_URL+'/functions/v1/agente', { method:'POST', signal:AbortSignal.timeout(35000), headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token,apikey:SB_KEY}, body:JSON.stringify({pergunta:q, historico:FH.slice(-6), contexto:ctx}) });
+      const ctx = fContexto(); const qc = fIda(q);
+      const r = await fetch(SB_URL+'/functions/v1/agente', { method:'POST', signal:AbortSignal.timeout(35000), headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token,apikey:SB_KEY}, body:JSON.stringify({pergunta:qc, historico:FH.slice(-6), contexto:ctx}) });
       const j = await r.json();
       if(j.erro==='sem_chave') throw new Error('o assistente ainda não foi ativado pelo administrador');
       if(j.erro || !j.resposta) throw new Error(j.detalhe || j.erro || 'sem resposta');
-      FH.push({role:'user',content:q},{role:'assistant',content:j.resposta});
+      FH.push({role:'user',content:qc},{role:'assistant',content:j.resposta});
       w.textContent = fVolta(j.resposta); w.style.color = '';
     }catch(e){ w.textContent = 'Não consegui responder agora (' + (e.name==='TimeoutError' ? 'a IA demorou demais' : (e.message||e)) + ').'; w.style.color = ''; }
     finally{ $('dragao').classList.remove('pensa'); $('fEnv').disabled = false; $('fLog').scrollTop = 1e9; }
