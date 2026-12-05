@@ -2,8 +2,8 @@
 
 Site para calcular horas extras 50% e 100%, com relatório mensal por pessoa.
 
-- Jornada normal de segunda a sexta (padrão 07:00–16:48) não conta como extra.
-- Fora da jornada: 50%. Sábado, domingo e feriados: 100% (configurável).
+- Segunda a sexta, dentro da jornada (padrão 07:00–16:48): 100%.
+- Segunda a sexta, fora da jornada (inclusive antes das 07:00): 50%. Sábado, domingo e feriados: 100% (configurável).
 - Lançamentos com data/hora de início e fim, inclusive viagens de vários dias.
 - Relatório mensal por pessoa, com download em planilha (CSV para Excel).
 - Login por e-mail/senha ou Google (Supabase). Grupos de motoristas com permissões por usuário, garantidas no banco (Row Level Security).

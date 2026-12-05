@@ -444,7 +444,7 @@
 
     <div class="card">
       <div class="h2">Regras</div>
-      <div class="muted" style="margin-bottom:4px">Jornada normal seg–sex (não conta como extra)</div>
+      <div class="muted" style="margin-bottom:4px">Seg–sex, dentro deste horário, é <b class="c-full">100%</b>. Fora dele, <b class="c-half">50%</b>.</div>
       <div class="two">
         <label>Começa<input type="time" id="cIni"></label>
         <label>Termina<input type="time" id="cFim"></label>
@@ -460,7 +460,7 @@
         <label>Das<input type="time" id="h100i"></label>
         <label>Até<input type="time" id="h100f"></label>
       </div>
-      <div class="muted" style="margin-top:10px">Todo o resto fora da jornada = <b class="c-half">50%</b>.</div>
+      <div class="muted" style="margin-top:10px">Todo o resto (incluindo antes das 07:00) = <b class="c-half">50%</b>.</div>
     </div>
 
     <div class="card">
@@ -829,7 +829,7 @@
     const w0 = toMin(cfg.ini||'07:00'), w1 = toMin(cfg.fim||'16:48');
     const hi = cfg.h100i ? toMin(cfg.h100i) : null, hf = cfg.h100f ? toMin(cfg.h100f) : null;
     const in100 = m => hi===null || hf===null || hi===hf ? false : (hi < hf ? (m>=hi && m<hf) : (m>=hi || m<hf));
-    let m100 = 0, m50 = 0, mNorm = 0;
+    let m100 = 0, m50 = 0;
     let day = new Date(A.getFullYear(), A.getMonth(), A.getDate());
     while(day < B){
       const next = new Date(day); next.setDate(day.getDate()+1);
@@ -841,7 +841,7 @@
         const util = wd>=1 && wd<=5 && !isFeriado(ymd(day));
         if(fullDay) m100 += b-a;
         else for(let m=a; m<b; m++){
-          if(util && m>=w0 && m<w1) mNorm++;
+          if(util && m>=w0 && m<w1) m100++;
           else if(in100(m)) m100++;
           else m50++;
         }
@@ -851,7 +851,7 @@
     const P = pessoaDe(e.pessoa);
     const v100 = parseFloat(P && P.v100 !== '' && P.v100 != null ? P.v100 : cfg.v100)||0;
     const v50  = parseFloat(P && P.v50  !== '' && P.v50  != null ? P.v50  : cfg.v50)||0;
-    return {m100, m50, mNorm, val100: m100/60*v100, val50: m50/60*v50, total: m100/60*v100 + m50/60*v50};
+    return {m100, m50, val100: m100/60*v100, val50: m50/60*v50, total: m100/60*v100 + m50/60*v50};
   }
   const pessoaDe = id => id ? cfg.pessoas.find(p=>p.id===id) : null;
   const nomeDe = id => { if(!id) return 'Sem nome'; const p = pessoaDe(id); return p ? p.nome : '(removido)'; };
@@ -902,7 +902,7 @@
     const T = resumo(rows);
     $('lista').innerHTML = rows.length ? T.rows.map(([e,r])=>`<div class="item">
         <div>${(e.pessoa||cfg.pessoas.length)?`<div class="who">${esc(nomeDe(e.pessoa))}</div>`:''}<div class="when">${fmtDT(e.ini)} → ${fmtDT(e.fim)}</div>
-          <div class="hrs"><span class="c-full">${fmtH(r.m100)}</span> a 100% · <span class="c-half">${fmtH(r.m50)}</span> a 50%${r.mNorm?` · <span class="muted">${fmtH(r.mNorm)} jornada normal (não conta)</span>`:''}</div></div>
+          <div class="hrs"><span class="c-full">${fmtH(r.m100)}</span> a 100% · <span class="c-half">${fmtH(r.m50)}</span> a 50%</div></div>
         <div><div class="val">${brl(r.total)}</div>
           ${e.dono && e.dono!==uid ? `<div class="por" style="text-align:right">lançado por ${esc(nomePerfil(e.dono)||'outro usuário')}</div>` : ''}
           <div style="text-align:right">${((!e.dono||e.dono===uid) && !soConsulta() && (!e.pessoa || (pessoaDe(e.pessoa)||{}).lanca!==false))?`<button class="x" data-ed="${esc(e.id)}">editar</button>`:''}${(!e.dono||e.dono===uid||souAdmin)?`<button class="x danger" data-del="${esc(e.id)}">excluir</button>`:''}</div></div>
